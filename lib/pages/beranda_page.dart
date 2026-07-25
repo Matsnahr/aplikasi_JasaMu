@@ -31,7 +31,7 @@ class _BerandaPageState extends State<BerandaPage> {
     {'name': 'Kurir, Titip Beli & Antrean', 'icon': Icons.directions_run_rounded},
     {'name': 'Tukang & Perbaikan Ringan', 'icon': Icons.home_repair_service_rounded},
     {'name': 'Halaman & Lingkungan Luar', 'icon': Icons.park_rounded},
-    {'name': 'Bantuan Digital & Elektronik', 'icon': Icons.devices_rounded},
+    {'name': 'Bantuan Digital & Elektronik Ringan', 'icon': Icons.devices_rounded},
     {'name': 'Pekerjaan Serabutan & Acara', 'icon': Icons.event_available_rounded},
     {'name': 'Lainnya', 'icon': Icons.more_horiz_rounded},
   ];

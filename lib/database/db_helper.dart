@@ -472,6 +472,87 @@ class DbHelper {
     }
   }
 
+  Future<Map<String, dynamic>> updateUserProfile(
+    String oldPhone,
+    Map<String, dynamic> updatedData,
+  ) async {
+    final String oldNorm = normalizePhone(oldPhone);
+    final String newPhone = updatedData['phone']?.toString() ?? oldPhone;
+    final String newNorm = normalizePhone(newPhone);
+
+    if (kIsWeb) {
+      await _initWebStorage();
+      int index = _webUsers.indexWhere(
+        (u) => normalizePhone(u['phone'] ?? '') == oldNorm,
+      );
+
+      if (index == -1) {
+        final String email = (updatedData['email'] ?? '').toString().toLowerCase().trim();
+        index = _webUsers.indexWhere(
+          (u) => (u['email'] ?? '').toString().toLowerCase().trim() == email,
+        );
+      }
+
+      if (index != -1) {
+        if (updatedData.containsKey('name')) _webUsers[index]['name'] = updatedData['name'];
+        _webUsers[index]['phone'] = newPhone;
+        if (updatedData.containsKey('email')) _webUsers[index]['email'] = updatedData['email'];
+        if (updatedData.containsKey('password') && (updatedData['password'] as String).isNotEmpty) {
+          _webUsers[index]['password'] = updatedData['password'];
+        }
+        if (updatedData.containsKey('address')) _webUsers[index]['address'] = updatedData['address'];
+        if (updatedData.containsKey('fotoProfile')) _webUsers[index]['fotoProfile'] = updatedData['fotoProfile'];
+
+        await _saveWebUsers();
+
+        if (oldNorm != newNorm && _webSaldos.containsKey(oldNorm)) {
+          _webSaldos[newNorm] = _webSaldos[oldNorm]!;
+          await _saveWebSaldos();
+        }
+
+        final updatedUser = Map<String, dynamic>.from(_webUsers[index]);
+        if (_webSaldos.containsKey(newNorm)) {
+          updatedUser['saldo'] = _webSaldos[newNorm];
+        }
+        return updatedUser;
+      }
+      return updatedData;
+    } else {
+      Database db = await database;
+      final Map<String, dynamic> toUpdate = {
+        'name': updatedData['name'],
+        'phone': newPhone,
+        'email': updatedData['email'],
+      };
+      if (updatedData.containsKey('password') && (updatedData['password'] as String).isNotEmpty) {
+        toUpdate['password'] = updatedData['password'];
+      }
+      if (updatedData.containsKey('address')) {
+        toUpdate['address'] = updatedData['address'];
+      }
+      if (updatedData.containsKey('fotoProfile')) {
+        toUpdate['fotoProfile'] = updatedData['fotoProfile'];
+      }
+
+      await db.update(
+        'users',
+        toUpdate,
+        where: 'phone = ?',
+        whereArgs: [oldPhone],
+      );
+
+      final results = await db.query(
+        'users',
+        where: 'phone = ?',
+        whereArgs: [newPhone],
+      );
+      if (results.isNotEmpty) {
+        return Map<String, dynamic>.from(results.first);
+      }
+      return updatedData;
+    }
+  }
+
   // ==================== SALDO API ====================
 
   Future<int> getUserSaldo(String? phone) async {

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'auth/welcome_page.dart';
-import '../database/db_helper.dart';
+import 'pengaturan_akun_page.dart';
+import '../widgets/app_image.dart';
 
-class ProfilPage extends StatelessWidget {
+class ProfilPage extends StatefulWidget {
   final Map<String, dynamic> userData;
   final bool isMitraMode;
   final VoidCallback onToggleMode;
   final int saldo;
+  final Function(Map<String, dynamic>)? onUserUpdated;
 
   const ProfilPage({
     super.key,
@@ -14,22 +16,75 @@ class ProfilPage extends StatelessWidget {
     required this.isMitraMode,
     required this.onToggleMode,
     required this.saldo,
+    this.onUserUpdated,
   });
 
+  @override
+  State<ProfilPage> createState() => _ProfilPageState();
+}
+
+class _ProfilPageState extends State<ProfilPage> {
   static const Color _blue = Color(0xFF2563EB);
   static const Color _blueDark = Color(0xFF0F172A);
   static const Color _orange = Color(0xFFEA580C);
   static const Color _orangeDark = Color(0xFF7C2D12);
 
-  Color get _primary => isMitraMode ? _orange : _blue;
-  Color get _primaryLight => isMitraMode ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF);
+  Color get _primary => widget.isMitraMode ? _orange : _blue;
+  Color get _primaryLight => widget.isMitraMode ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF);
+
+  late Map<String, dynamic> _localUserData;
+
+  @override
+  void initState() {
+    super.initState();
+    _localUserData = Map<String, dynamic>.from(widget.userData);
+  }
+
+  @override
+  void didUpdateWidget(ProfilPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userData != widget.userData) {
+      setState(() {
+        _localUserData = Map<String, dynamic>.from(widget.userData);
+      });
+    }
+  }
+
+  void _navigateToPengaturanAkun() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PengaturanAkunPage(
+          userData: _localUserData,
+          onUserUpdated: (updated) {
+            setState(() => _localUserData = Map<String, dynamic>.from(updated));
+            widget.onUserUpdated?.call(updated);
+          },
+        ),
+      ),
+    );
+  }
+
+  String formatRupiah(int amount) {
+    String s = amount.toString();
+    String result = '';
+    int count = 0;
+    for (int i = s.length - 1; i >= 0; i--) {
+      if (count > 0 && count % 3 == 0) result = '.$result';
+      result = s[i] + result;
+      count++;
+    }
+    return 'Rp $result';
+  }
 
   @override
   Widget build(BuildContext context) {
-    String name = userData['name'] ?? 'Pengguna JasaMu';
-    String email = userData['email'] ?? '';
-    String phone = userData['phone'] ?? '-';
+    String name = _localUserData['name'] ?? 'Pengguna JasaMu';
+    String email = _localUserData['email'] ?? '';
+    String phone = _localUserData['phone'] ?? '-';
     String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
+    String? fotoProfile = _localUserData['fotoProfile']?.toString();
+    bool hasFoto = fotoProfile != null && fotoProfile.isNotEmpty;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -47,7 +102,7 @@ class ProfilPage extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 56, left: 24, right: 24),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: isMitraMode
+                      colors: widget.isMitraMode
                           ? [_orangeDark, _orange, const Color(0xFFF97316)]
                           : [_blueDark, const Color(0xFF1E40AF), _blue],
                       begin: Alignment.topLeft,
@@ -81,13 +136,13 @@ class ProfilPage extends StatelessWidget {
                             child: Row(
                               children: [
                                 Icon(
-                                  isMitraMode ? Icons.business_center_rounded : Icons.person_rounded,
+                                  widget.isMitraMode ? Icons.business_center_rounded : Icons.person_rounded,
                                   color: Colors.white,
                                   size: 14,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  isMitraMode ? 'Mode Pemberi Kerja' : 'Mode Pekerja',
+                                  widget.isMitraMode ? 'Mode Pemberi Kerja' : 'Mode Pekerja',
                                   style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                 ),
                               ],
@@ -121,24 +176,36 @@ class ProfilPage extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: _primary.withValues(alpha: 0.2), width: 3),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: CircleAvatar(
-                                radius: 32,
-                                backgroundColor: _primaryLight,
-                                child: Text(
-                                  initial,
-                                  style: TextStyle(color: _primary, fontSize: 26, fontWeight: FontWeight.w800),
+                            GestureDetector(
+                              onTap: _navigateToPengaturanAkun,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: _primary.withValues(alpha: 0.2), width: 3),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.1),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipOval(
+                                  child: hasFoto
+                                      ? AppImage(
+                                          path: fotoProfile.toString(),
+                                          width: 64,
+                                          height: 64,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : CircleAvatar(
+                                          radius: 32,
+                                          backgroundColor: _primaryLight,
+                                          child: Text(
+                                            initial,
+                                            style: TextStyle(color: _primary, fontSize: 26, fontWeight: FontWeight.w800),
+                                          ),
+                                        ),
                                 ),
                               ),
                             ),
@@ -201,6 +268,12 @@ class ProfilPage extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            // Edit icon shortcut
+                            IconButton(
+                              onPressed: _navigateToPengaturanAkun,
+                              icon: const Icon(Icons.edit_outlined, color: Color(0xFF94A3B8), size: 20),
+                              tooltip: 'Edit Profil',
+                            ),
                           ],
                         ),
                       ],
@@ -217,13 +290,13 @@ class ProfilPage extends StatelessWidget {
                 children: [
                   // Mode Switcher Banner (Interactive)
                   InkWell(
-                    onTap: onToggleMode,
+                    onTap: widget.onToggleMode,
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: isMitraMode
+                          colors: widget.isMitraMode
                               ? [const Color(0xFF2563EB), const Color(0xFF1E40AF)]
                               : [const Color(0xFFEA580C), const Color(0xFF9A3412)],
                           begin: Alignment.topLeft,
@@ -232,7 +305,7 @@ class ProfilPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: (isMitraMode ? const Color(0xFF2563EB) : const Color(0xFFEA580C)).withValues(alpha: 0.3),
+                            color: (widget.isMitraMode ? const Color(0xFF2563EB) : const Color(0xFFEA580C)).withValues(alpha: 0.3),
                             blurRadius: 14,
                             offset: const Offset(0, 6),
                           ),
@@ -250,7 +323,7 @@ class ProfilPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Icon(
-                                  isMitraMode ? Icons.search_rounded : Icons.add_task_rounded,
+                                  widget.isMitraMode ? Icons.search_rounded : Icons.add_task_rounded,
                                   color: Colors.white,
                                   size: 24,
                                 ),
@@ -260,12 +333,12 @@ class ProfilPage extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    isMitraMode ? 'Beralih ke Mode Pekerja' : 'Beralih ke Pemberi Kerja',
+                                    widget.isMitraMode ? 'Beralih ke Mode Pekerja' : 'Beralih ke Pemberi Kerja',
                                     style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    isMitraMode ? 'Cari & ambil pekerjaan jasa' : 'Buat & posting pekerjaan baru',
+                                    widget.isMitraMode ? 'Cari & ambil pekerjaan jasa' : 'Buat & posting pekerjaan baru',
                                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                                   ),
                                 ],
@@ -305,7 +378,7 @@ class ProfilPage extends StatelessWidget {
                             const Text('Saldo Akun JasaMu', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 6),
                             Text(
-                              formatRupiah(saldo),
+                              formatRupiah(widget.saldo),
                               style: const TextStyle(color: Color(0xFF0F172A), fontSize: 24, fontWeight: FontWeight.w800),
                             ),
                           ],
@@ -325,10 +398,10 @@ class ProfilPage extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Section Title
-                  Align(
+                  const Align(
                     alignment: Alignment.centerLeft,
-                    child: const Text(
-                      'Pengaturan & Pengaturan Akun',
+                    child: Text(
+                      'Pengaturan & Informasi Akun',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     ),
                   ),
@@ -351,7 +424,13 @@ class ProfilPage extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        _buildMenuItem(context, Icons.person_outline_rounded, 'Pengaturan Akun', 'Ubah data profil & kata sandi'),
+                        _buildMenuItem(
+                          context,
+                          Icons.person_outline_rounded,
+                          'Pengaturan Akun',
+                          'Ubah nama, nomor, email & foto profil',
+                          onTap: _navigateToPengaturanAkun,
+                        ),
                         const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
                         _buildMenuItem(context, Icons.payment_rounded, 'Pembayaran & Rekening', 'Metode penarikan & saldo'),
                         const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
@@ -397,7 +476,13 @@ class ProfilPage extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuItem(BuildContext context, IconData icon, String title, String subtitle) {
+  Widget _buildMenuItem(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle, {
+    VoidCallback? onTap,
+  }) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Container(
@@ -417,7 +502,7 @@ class ProfilPage extends StatelessWidget {
         style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
       ),
       trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 20),
-      onTap: () {
+      onTap: onTap ?? () {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('$title dibuka'),

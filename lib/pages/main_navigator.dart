@@ -20,6 +20,9 @@ class _MainNavigatorState extends State<MainNavigator> {
   int _selectedIndex = 0;
   bool _isMitraMode = false;
 
+  // Local user data — can be updated by PengaturanAkunPage
+  late Map<String, dynamic> _userData;
+
   // Daftar tugas aktif yang dikelola oleh MainNavigator (shared state)
   List<Map<String, dynamic>> _tugasList = [];
   List<Map<String, dynamic>> _aktivitasList = [];
@@ -29,7 +32,14 @@ class _MainNavigatorState extends State<MainNavigator> {
   @override
   void initState() {
     super.initState();
+    _userData = Map<String, dynamic>.from(widget.userData);
     _loadPersistedTasks();
+  }
+
+  void _onUserUpdated(Map<String, dynamic> updated) {
+    setState(() {
+      _userData = Map<String, dynamic>.from(updated);
+    });
   }
 
   Future<void> _loadPersistedTasks() async {
@@ -279,10 +289,11 @@ class _MainNavigatorState extends State<MainNavigator> {
     ),
     ChatListPage(userData: widget.userData),
     ProfilPage(
-      userData: widget.userData,
+      userData: _userData,
       isMitraMode: _isMitraMode,
       onToggleMode: _toggleMode,
       saldo: _saldo,
+      onUserUpdated: _onUserUpdated,
     ),
   ];
 

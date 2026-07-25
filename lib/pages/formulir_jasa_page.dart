@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../database/db_helper.dart';
 import '../widgets/app_image.dart';
 import 'detail_posting_page.dart';
 
@@ -41,6 +40,18 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
   ];
 
   static const Color _orange = Color(0xFFEA580C);
+
+  String formatRupiah(int amount) {
+    String s = amount.toString();
+    String result = '';
+    int count = 0;
+    for (int i = s.length - 1; i >= 0; i--) {
+      if (count > 0 && count % 3 == 0) result = '.$result';
+      result = s[i] + result;
+      count++;
+    }
+    return 'Rp $result';
+  }
 
   Future<void> _pickDate() async {
     final date = await showDatePicker(
