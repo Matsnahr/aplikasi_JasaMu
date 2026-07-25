@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+
+class DetailTugasPage extends StatelessWidget {
+  final Map<String, dynamic> tugas;
+  final VoidCallback onAmbil;
+  const DetailTugasPage({super.key, required this.tugas, required this.onAmbil});
+
+  @override
+  Widget build(BuildContext context) {
+    final title = tugas['title'] ?? '';
+    final kategori = tugas['kategori'] ?? '';
+    final lokasiAwal = tugas['lokasiAwal'] ?? '-';
+    final lokasiTujuan = tugas['lokasiTujuan'] ?? '-';
+    final tanggal = tugas['tanggal'] ?? '-';
+    final jam = tugas['jam'] ?? '-';
+    final detail = tugas['detail'] ?? '-';
+    final price = tugas['price'] ?? '-';
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Detail Tugas',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '⚡ Lokasi jemput berjarak 3 km dari lokasi anda ❗',
+              style: TextStyle(color: Colors.orange, fontSize: 12),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: Container(
+                height: 120,
+                width: 150,
+                color: Colors.grey.shade200, // Placeholder gambar meja
+                child: const Icon(Icons.image, size: 50, color: Colors.grey),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: Text(
+                kategori.isNotEmpty ? '$title • $kategori' : title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F7FA),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  _buildTimelineItem(
+                    'Lokasi Jemput',
+                    lokasiAwal,
+                    isLast: false,
+                  ),
+                  _buildTimelineItem(
+                    'Lokasi Tujuan',
+                    lokasiTujuan,
+                    isLast: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildDetailBox(tanggal, jam),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F7FA),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Detail Order',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    detail,
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildDetailBox('Upah', price, valueIsBold: true),
+            const SizedBox(height: 30),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  onAmbil();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Pekerjaan Diambil!')),
+                  );
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Ambil Pekerjaan',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimelineItem(
+    String title,
+    String subtitle, {
+    required bool isLast,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          children: [
+            Icon(Icons.location_on, color: const Color(0xFF2563EB), size: 20),
+            if (!isLast)
+              Container(height: 20, width: 2, color: Colors.blue.shade200),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 10, color: Colors.grey),
+            ),
+            Text(
+              subtitle,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailBox(
+    String label,
+    String value, {
+    bool valueIsBold = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: valueIsBold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
