@@ -1,256 +1,390 @@
 import 'package:flutter/material.dart';
+import '../database/db_helper.dart';
 
-class ChatDetailPage extends StatelessWidget {
+class ChatDetailPage extends StatefulWidget {
+  final Map<String, dynamic>? currentUserData;
   final String contactName;
-  const ChatDetailPage({super.key, required this.contactName});
+  final String? contactPhone;
+  final Map<String, dynamic>? tugas;
+
+  const ChatDetailPage({
+    super.key,
+    this.currentUserData,
+    required this.contactName,
+    this.contactPhone,
+    this.tugas,
+  });
+
+  @override
+  State<ChatDetailPage> createState() => _ChatDetailPageState();
+}
+
+class _ChatDetailPageState extends State<ChatDetailPage> {
+  final TextEditingController _msgController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  List<Map<String, dynamic>> _messages = [];
+  bool _isLoading = true;
+
+  String get _myPhone => (widget.currentUserData?['phone'] ?? '').toString();
+  String get _myName => (widget.currentUserData?['name'] ?? 'Pengguna').toString();
+  String get _contactPhone => (widget.contactPhone ?? '').toString();
+  String get _contactName => widget.contactName;
+
+  String? get _taskId => widget.tugas?['id']?.toString();
+  String get _taskTitle => (widget.tugas?['title'] ?? widget.tugas?['taskTitle'] ?? 'Pekerjaan JasaMu').toString();
+  String get _taskPrice => (widget.tugas?['price'] ?? widget.tugas?['taskPrice'] ?? '').toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMessages();
+  }
+
+  @override
+  void dispose() {
+    _msgController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMessages() async {
+    try {
+      final msgs = await DbHelper().getMessages(
+        user1Phone: _myPhone,
+        user1Name: _myName,
+        user2Phone: _contactPhone,
+        user2Name: _contactName,
+        taskId: _taskId,
+      );
+      if (mounted) {
+        setState(() {
+          _messages = msgs;
+          _isLoading = false;
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _sendMessage() async {
+    final text = _msgController.text.trim();
+    if (text.isEmpty) return;
+
+    final now = DateTime.now();
+    final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+
+    final newMsg = {
+      'id': 'MSG-${now.millisecondsSinceEpoch}',
+      'taskId': _taskId ?? '',
+      'taskTitle': _taskTitle,
+      'taskPrice': _taskPrice,
+      'senderPhone': _myPhone,
+      'senderName': _myName,
+      'receiverPhone': _contactPhone,
+      'receiverName': _contactName,
+      'text': text,
+      'time': timeStr,
+      'createdAt': now.toIso8601String(),
+    };
+
+    _msgController.clear();
+    setState(() {
+      _messages.add(newMsg);
+    });
+    _scrollToBottom();
+
+    await DbHelper().sendMessage(newMsg);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final String initial = _contactName.isNotEmpty ? _contactName[0].toUpperCase() : 'U';
+
     return Scaffold(
-      backgroundColor: const Color(
-        0xFFF5F7FA,
-      ), // Light grey background like in design
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2563EB), // Blue app bar
-        elevation: 0,
+        backgroundColor: Colors.white,
+        elevation: 1,
+        shadowColor: Colors.black.withValues(alpha: 0.05),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          contactName,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: const Color(0xFF2563EB),
+              child: Text(
+                initial,
+                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _contactName,
+                    style: const TextStyle(
+                      color: Color(0xFF0F172A),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const Text(
+                    'Online • JasaMu Chat',
+                    style: TextStyle(color: Color(0xFF16A34A), fontSize: 11, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.phone, color: Color(0xFF2563EB), size: 18),
-              onPressed: () {},
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(8),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 16, left: 4),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: const Icon(
-                Icons.videocam,
-                color: Color(0xFF2563EB),
-                size: 18,
-              ),
-              onPressed: () {},
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(8),
-            ),
+          IconButton(
+            icon: const Icon(Icons.phone_outlined, color: Color(0xFF2563EB)),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Menghubungi $_contactName...')),
+              );
+            },
           ),
         ],
       ),
       body: Column(
         children: [
-          // Job Inquiry Card
+          // Job Context Banner Header
+          if (widget.tugas != null) _buildTaskBanner(),
+
+          // Chat Message List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)))
+                : _messages.isEmpty
+                    ? _buildEmptyState()
+                    : ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          final msg = _messages[index];
+                          final senderPhone = DbHelper.normalizePhone(msg['senderPhone'] ?? '');
+                          final normMyPhone = DbHelper.normalizePhone(_myPhone);
+
+                          final isMe = (normMyPhone.isNotEmpty && senderPhone == normMyPhone) ||
+                                       (msg['senderName'] == _myName);
+
+                          return _buildBubble(
+                            text: msg['text'] ?? '',
+                            time: msg['time'] ?? '',
+                            isMe: isMe,
+                          );
+                        },
+                      ),
+          ),
+
+          // Input Bar
+          _buildInputBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTaskBanner() {
+    final t = widget.tugas!;
+    final title = t['title'] ?? t['taskTitle'] ?? 'Pekerjaan';
+    final price = t['price'] ?? t['taskPrice'] ?? '';
+    final lokasi = '${t['lokasiAwal'] ?? ''} ➔ ${t['lokasiTujuan'] ?? ''}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        border: Border(bottom: BorderSide(color: const Color(0xFFDBEAFE))),
+      ),
+      child: Row(
+        children: [
           Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: const Color(0xFF2563EB),
+              borderRadius: BorderRadius.circular(10),
             ),
+            child: const Icon(Icons.work_rounded, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Kamu bertanya tentang pekerjaan ini',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Container(
-                      height: 50,
-                      width: 50,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            'Bersih Bersih Rumah',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            'Mertoyudan, Magelang • 18km',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Rp 100.000',
-                            style: TextStyle(
-                              color: Color(0xFF2563EB),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                if (lokasi.length > 5)
+                  Text(
+                    lokasi,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
               ],
             ),
           ),
-
-          // Chat Messages
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _buildMessageBubble(
-                  text: 'Halo Bu, kerjaan bersih-bersihnya masih ada tidak ya?',
-                  time: '09:00',
-                  isMe: true,
-                ),
-                _buildMessageBubble(
-                  text: 'Halo, masih ada kok. Mau ambil ya?',
-                  time: '09:30',
-                  isMe: false,
-                ),
-                _buildMessageBubble(
-                  text: 'Iya Bu, lokasinya lengkapnya di mana ya?',
-                  time: '09:00',
-                  isMe: true,
-                ),
-                _buildMessageBubble(
-                  text:
-                      'Di Jalan Mawar No 3 depannya masjid, yang chatnya hijau',
-                  time: '09:30',
-                  isMe: false,
-                ),
-              ],
+          if (price.isNotEmpty)
+            Text(
+              price,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2563EB)),
             ),
-          ),
+        ],
+      ),
+    );
+  }
 
-          // Bottom Input
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            color: const Color(0xFF2563EB),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.attach_file, color: Colors.white),
-                    onPressed: () {},
-                  ),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: TextField(
-                              decoration: InputDecoration(
-                                hintText: 'Write Here...',
-                                hintStyle: TextStyle(
-                                  color: Colors.grey,
-                                  fontSize: 14,
-                                ),
-                                border: InputBorder.none,
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.mic_none, color: Colors.grey.shade400),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(
-                        Icons.send,
-                        color: Color(0xFF2563EB),
-                        size: 20,
-                      ),
-                      onPressed: () {},
-                    ),
-                  ),
-                ],
-              ),
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
             ),
+            child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2563EB), size: 36),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Mulai percakapan dengan $_contactName',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tanyakan mengenai rincian tugas atau lokasi jemput.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMessageBubble({
-    required String text,
-    required String time,
-    required bool isMe,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: Column(
-        crossAxisAlignment: isMe
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
-        children: [
-          Container(
-            constraints: const BoxConstraints(maxWidth: 280),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isMe ? Colors.grey.shade200 : Colors.white,
-              border: isMe ? null : Border.all(color: const Color(0xFF2563EB)),
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(16),
-                topRight: const Radius.circular(16),
-                bottomLeft: Radius.circular(isMe ? 16 : 0),
-                bottomRight: Radius.circular(isMe ? 0 : 16),
+  Widget _buildBubble({required String text, required String time, required bool isMe}) {
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: isMe ? const Color(0xFF2563EB) : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isMe ? 16 : 4),
+            bottomRight: Radius.circular(isMe ? 4 : 16),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Text(
+              text,
+              style: TextStyle(
+                color: isMe ? Colors.white : const Color(0xFF0F172A),
+                fontSize: 14,
+                height: 1.3,
               ),
             ),
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14, color: Colors.black87),
+            const SizedBox(height: 4),
+            Text(
+              time,
+              style: TextStyle(
+                color: isMe ? Colors.white70 : const Color(0xFF94A3B8),
+                fontSize: 10,
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInputBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
           ),
-          const SizedBox(height: 4),
-          Text(time, style: const TextStyle(fontSize: 10, color: Colors.grey)),
         ],
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: TextField(
+                  controller: _msgController,
+                  onSubmitted: (_) => _sendMessage(),
+                  decoration: const InputDecoration(
+                    hintText: 'Ketik pesan...',
+                    hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFF2563EB),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                onPressed: _sendMessage,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'chat_detail_page.dart';
 
 class DetailTugasAktifPage extends StatelessWidget {
   final Map<String, dynamic> tugas;
   final int index;
+  final Map<String, dynamic>? currentUserData;
   final Function(int) onDelete;
   final Function(int, Map<String, dynamic>) onEdit;
+  final VoidCallback? onSelesaikan;
 
   const DetailTugasAktifPage({
     super.key,
     required this.tugas,
     required this.index,
+    this.currentUserData,
     required this.onDelete,
     required this.onEdit,
+    this.onSelesaikan,
   });
 
   static const Color _orange = Color(0xFFEA580C);
@@ -19,6 +24,8 @@ class DetailTugasAktifPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isWaiting = tugas['isWaiting'] as bool? ?? true;
+    final String? workerName = tugas['workerName'];
+    final String statusStr = tugas['status'] ?? (isWaiting ? 'Menunggu pekerja' : 'Sedang dikerjakan');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -45,9 +52,11 @@ class DetailTugasAktifPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: isWaiting
-                      ? [const Color(0xFF9A3412), _orange]
-                      : [const Color(0xFF14532D), const Color(0xFF16A34A)],
+                  colors: statusStr == 'Selesai'
+                      ? [const Color(0xFF14532D), const Color(0xFF16A34A)]
+                      : (isWaiting
+                          ? [const Color(0xFF9A3412), _orange]
+                          : [const Color(0xFF1E3A8A), const Color(0xFF2563EB)]),
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -59,9 +68,11 @@ class DetailTugasAktifPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        tugas['title'] ?? '',
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                      Expanded(
+                        child: Text(
+                          tugas['title'] ?? '',
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -70,7 +81,7 @@ class DetailTugasAktifPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          tugas['status'] ?? '',
+                          statusStr,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ),
@@ -81,6 +92,108 @@ class DetailTugasAktifPage extends StatelessWidget {
                     tugas['price'] ?? '',
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 28),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Card Informasi Pekerja (Sinkronisasi dengan Pekerja)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: _cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Informasi Pekerja',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                  ),
+                  const SizedBox(height: 12),
+                  if (workerName != null && workerName.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 22,
+                          backgroundColor: const Color(0xFFDBEAFE),
+                          child: Text(
+                            workerName[0].toUpperCase(),
+                            style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold, fontSize: 18),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                workerName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                              ),
+                              Text(
+                                'Pekerja Aktif • ${tugas['workerPhone'] ?? '08xxx'}',
+                                style: const TextStyle(color: Colors.grey, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: statusStr == 'Selesai' ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            statusStr,
+                            style: TextStyle(
+                              color: statusStr == 'Selesai' ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatDetailPage(
+                                currentUserData: currentUserData,
+                                contactName: workerName,
+                                contactPhone: tugas['workerPhone'],
+                                tugas: tugas,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                        label: const Text('Chat Pekerja', style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF2563EB),
+                          side: const BorderSide(color: Color(0xFF2563EB)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    Row(
+                      children: const [
+                        Icon(Icons.hourglass_empty, color: _orange, size: 20),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Belum ada pekerja yang mengambil tugas ini.',
+                            style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -160,7 +273,34 @@ class DetailTugasAktifPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+
+            // Tombol Tandai Selesai (Jika sedang dikerjakan)
+            if (statusStr == 'Sedang dikerjakan' && onSelesaikan != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    onSelesaikan!();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Tugas berhasil ditandai Selesai! Status disinkronkan dengan Pekerja.'),
+                        backgroundColor: Color(0xFF16A34A),
+                      ),
+                    );
+                    Navigator.pop(context);
+                  },
+                  icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+                  label: const Text('Tandai Pekerjaan Selesai', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Buttons: Edit & Delete
             Row(

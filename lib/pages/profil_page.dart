@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'auth/welcome_page.dart';
+import '../database/db_helper.dart';
 
 class ProfilPage extends StatelessWidget {
   final Map<String, dynamic> userData;
@@ -16,151 +17,268 @@ class ProfilPage extends StatelessWidget {
   });
 
   static const Color _blue = Color(0xFF2563EB);
-  static const Color _blueDark = Color(0xFF1E3A8A);
+  static const Color _blueDark = Color(0xFF0F172A);
   static const Color _orange = Color(0xFFEA580C);
-  static const Color _orangeDark = Color(0xFF9A3412);
+  static const Color _orangeDark = Color(0xFF7C2D12);
 
   Color get _primary => isMitraMode ? _orange : _blue;
-  Color get _primaryDark => isMitraMode ? _orangeDark : _blueDark;
   Color get _primaryLight => isMitraMode ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF);
 
   @override
   Widget build(BuildContext context) {
-    String name = userData['name'] ?? 'User';
+    String name = userData['name'] ?? 'Pengguna JasaMu';
     String email = userData['email'] ?? '';
+    String phone = userData['phone'] ?? '-';
     String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         child: Column(
           children: [
-            // Header with Gradient
-            Container(
-              padding: const EdgeInsets.only(top: 60, bottom: 30, left: 24, right: 24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [_primaryDark, _primary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(30),
-                  bottomRight: Radius.circular(30),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 5))
-                      ],
+            // Header dengan Dynamic Gradient & Profile Card
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  height: 230,
+                  width: double.infinity,
+                  padding: const EdgeInsets.only(top: 56, left: 24, right: 24),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isMitraMode
+                          ? [_orangeDark, _orange, const Color(0xFFF97316)]
+                          : [_blueDark, const Color(0xFF1E40AF), _blue],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        initial,
-                        style: TextStyle(color: _primaryDark, fontSize: 32, fontWeight: FontWeight.bold),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(36),
+                      bottomRight: Radius.circular(36),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Profil Saya',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isMitraMode ? Icons.business_center_rounded : Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isMitraMode ? 'Mode Pemberi Kerja' : 'Mode Pekerja',
+                                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 20),
-                  Expanded(
+                ),
+
+                // Card User Info
+                Positioned(
+                  top: 115,
+                  left: 20,
+                  right: 20,
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                          blurRadius: 24,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            isMitraMode ? '🔶 Mode Pemberi Kerja' : '🔵 Mode Pencari Kerja',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _primary.withValues(alpha: 0.2), width: 3),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.1),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: CircleAvatar(
+                                radius: 32,
+                                backgroundColor: _primaryLight,
+                                child: Text(
+                                  initial,
+                                  style: TextStyle(color: _primary, fontSize: 26, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    email.isNotEmpty ? email : phone,
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFEF3C7),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Row(
+                                          children: const [
+                                            Icon(Icons.star_rounded, size: 13, color: Color(0xFFD97706)),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              '4.9',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFFB45309),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          phone,
+                                          style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          name,
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(email, style: const TextStyle(fontSize: 13, color: Colors.white70)),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 250),
+              ],
             ),
 
             Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: Column(
                 children: [
-                  // Mode Switch Banner
+                  // Mode Switcher Banner (Interactive)
                   InkWell(
                     onTap: onToggleMode,
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: isMitraMode
                               ? [const Color(0xFF2563EB), const Color(0xFF1E40AF)]
-                              : [const Color(0xFFF59E0B), const Color(0xFFD97706)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
+                              : [const Color(0xFFEA580C), const Color(0xFF9A3412)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: (isMitraMode ? const Color(0xFF2563EB) : const Color(0xFFF59E0B)).withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          )
+                            color: (isMitraMode ? const Color(0xFF2563EB) : const Color(0xFFEA580C)).withValues(alpha: 0.3),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
                         ],
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Row(
                             children: [
-                              Text(
-                                isMitraMode ? 'Beralih ke Mode Pencari Kerja' : 'Mulai Tawarkan Jasa',
-                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Icon(
+                                  isMitraMode ? Icons.search_rounded : Icons.add_task_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                isMitraMode ? 'Kembali mencari pekerjaan' : 'Dapatkan penghasilan tambahan!',
-                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              const SizedBox(width: 14),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isMitraMode ? 'Beralih ke Mode Pekerja' : 'Beralih ke Pemberi Kerja',
+                                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    isMitraMode ? 'Cari & ambil pekerjaan jasa' : 'Buat & posting pekerjaan baru',
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              isMitraMode ? Icons.search : Icons.work_outline,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                          const Icon(Icons.swap_horiz_rounded, color: Colors.white, size: 24),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+
+                  const SizedBox(height: 20),
 
                   // Balance Card
                   Container(
@@ -168,9 +286,14 @@ class ProfilPage extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFF1F5F9)),
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 4))
+                        BoxShadow(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Row(
@@ -179,11 +302,11 @@ class ProfilPage extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Saldo JasaMu', style: TextStyle(color: Colors.grey, fontSize: 14)),
-                            const SizedBox(height: 8),
+                            const Text('Saldo Akun JasaMu', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 6),
                             Text(
-                              'Rp $saldo',
-                              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 24, fontWeight: FontWeight.bold),
+                              formatRupiah(saldo),
+                              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 24, fontWeight: FontWeight.w800),
                             ),
                           ],
                         ),
@@ -191,44 +314,60 @@ class ProfilPage extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: _primaryLight,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Icon(Icons.account_balance_wallet, color: _primary),
+                          child: Icon(Icons.account_balance_wallet_rounded, color: _primary, size: 24),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
 
-                  // Menu List
+                  const SizedBox(height: 24),
+
+                  // Section Title
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: const Text(
+                      'Pengaturan & Pengaturan Akun',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Menu List Card
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFF1F5F9)),
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 4))
+                        BoxShadow(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
                     child: Column(
                       children: [
-                        _buildMenuItem(Icons.settings_outlined, 'Pengaturan Akun'),
-                        const Divider(height: 1, indent: 60),
-                        _buildMenuItem(Icons.payment_outlined, 'Pembayaran & Bank'),
-                        const Divider(height: 1, indent: 60),
-                        _buildMenuItem(Icons.calendar_month_outlined, 'Jadwal & Riwayat'),
-                        const Divider(height: 1, indent: 60),
-                        _buildMenuItem(Icons.help_outline, 'Pusat Bantuan'),
-                        const Divider(height: 1, indent: 60),
-                        _buildMenuItem(Icons.privacy_tip_outlined, 'Kebijakan Privasi'),
+                        _buildMenuItem(context, Icons.person_outline_rounded, 'Pengaturan Akun', 'Ubah data profil & kata sandi'),
+                        const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
+                        _buildMenuItem(context, Icons.payment_rounded, 'Pembayaran & Rekening', 'Metode penarikan & saldo'),
+                        const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
+                        _buildMenuItem(context, Icons.security_rounded, 'Keamanan & Privasi', 'Verifikasi & perlindungan akun'),
+                        const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
+                        _buildMenuItem(context, Icons.help_outline_rounded, 'Pusat Bantuan', 'FAQ & Layanan Pelanggan 24/7'),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
 
-                  // Logout
+                  const SizedBox(height: 28),
+
+                  // Tombol Logout
                   SizedBox(
                     width: double.infinity,
-                    child: TextButton(
+                    child: TextButton.icon(
                       onPressed: () {
                         Navigator.pushAndRemoveUntil(
                           context,
@@ -236,18 +375,19 @@ class ProfilPage extends StatelessWidget {
                           (route) => false,
                         );
                       },
+                      icon: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 20),
+                      label: const Text(
+                        'Keluar dari Akun',
+                        style: TextStyle(color: Color(0xFFDC2626), fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: const Color(0xFFFEE2E2),
+                        backgroundColor: const Color(0xFFFEF2F2),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      child: const Text(
-                        'Keluar Akun',
-                        style: TextStyle(color: Color(0xFFDC2626), fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 60),
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -257,17 +397,35 @@ class ProfilPage extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuItem(IconData icon, String title) {
+  Widget _buildMenuItem(BuildContext context, IconData icon, String title, String subtitle) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: const Color(0xFF475569), size: 22),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: const Color(0xFF2563EB), size: 20),
       ),
-      title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
-      onTap: () {},
+      title: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0F172A)),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 20),
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$title dibuka'),
+            duration: const Duration(seconds: 1),
+            backgroundColor: const Color(0xFF2563EB),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
+import 'chat_detail_page.dart';
 
 class DetailTugasPage extends StatelessWidget {
   final Map<String, dynamic> tugas;
   final VoidCallback onAmbil;
-  const DetailTugasPage({super.key, required this.tugas, required this.onAmbil});
+  final Map<String, dynamic>? currentUserData;
+
+  const DetailTugasPage({
+    super.key,
+    required this.tugas,
+    required this.onAmbil,
+    this.currentUserData,
+  });
 
   @override
   Widget build(BuildContext context) {
     final title = tugas['title'] ?? '';
     final kategori = tugas['kategori'] ?? '';
+    final client = tugas['client'] ?? 'Pemberi Kerja';
+    final employerPhone = tugas['employerPhone'] ?? '';
     final lokasiAwal = tugas['lokasiAwal'] ?? '-';
     final lokasiTujuan = tugas['lokasiTujuan'] ?? '-';
     final tanggal = tugas['tanggal'] ?? '-';
@@ -59,6 +69,65 @@ class DetailTugasPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+
+            // Card Informasi Pemberi Kerja
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFED7AA)),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: const Color(0xFFEA580C),
+                    child: Text(
+                      (client.isNotEmpty ? client[0] : 'P').toUpperCase(),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Pemberi Kerja', style: TextStyle(fontSize: 11, color: Color(0xFF9A3412))),
+                        Text(
+                          client,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatDetailPage(
+                            currentUserData: currentUserData,
+                            contactName: client,
+                            contactPhone: employerPhone,
+                            tugas: tugas,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.chat_bubble_outline, size: 14),
+                    label: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFEA580C),
+                      side: const BorderSide(color: Color(0xFFEA580C)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

@@ -1,33 +1,73 @@
 import 'package:flutter/material.dart';
 import 'detail_tugas_aktif_page.dart';
+import '../database/db_helper.dart';
 
 class BerandaPemberiKerjaPage extends StatelessWidget {
   final Map<String, dynamic> userData;
   final List<Map<String, dynamic>> tugasList;
+  final int saldo;
   final Function(int) onDeleteTugas;
   final Function(int, Map<String, dynamic>) onEditTugas;
+  final Function(dynamic)? onSelesaikanTugas;
 
   const BerandaPemberiKerjaPage({
     super.key,
     required this.userData,
     required this.tugasList,
+    this.saldo = 300000,
     required this.onDeleteTugas,
     required this.onEditTugas,
+    this.onSelesaikanTugas,
   });
 
   static const Color _orange = Color(0xFFEA580C);
-  static const Color _orangeDark = Color(0xFF9A3412);
+  static const Color _orangeDark = Color(0xFF7C2D12);
 
   @override
   Widget build(BuildContext context) {
-    final String name = userData['name'] ?? 'Pengguna';
+    final String name = userData['name'] ?? 'Pemberi Kerja';
+
+    final myTasks = tugasList.where((t) {
+      final userPhone = DbHelper.normalizePhone(userData['phone']?.toString() ?? '');
+      final userName = (userData['name'] ?? '').toString().trim();
+      final tEmployerPhone = DbHelper.normalizePhone(t['employerPhone']?.toString() ?? '');
+      final tClient = (t['client'] ?? '').toString().trim();
+
+      if (userPhone.isNotEmpty && tEmployerPhone.isNotEmpty) {
+        return tEmployerPhone == userPhone;
+      }
+      return tClient == userName;
+    }).toList();
+
+    final waitingCount = myTasks.where((t) => t['isWaiting'] == true || t['status'] == 'Menunggu pekerja').length;
+    final processCount = myTasks.where((t) => t['status'] == 'Sedang dikerjakan' || t['status'] == 'Proses').length;
+    final doneCount = myTasks.where((t) => t['status'] == 'Selesai').length;
 
     return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeaderSection(name),
           const SizedBox(height: 24),
+
+          // Dashboard Stats Row
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                _buildStatTile('Menunggu', '$waitingCount', Icons.hourglass_top_rounded, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+                const SizedBox(width: 10),
+                _buildStatTile('Proses', '$processCount', Icons.bolt_rounded, const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+                const SizedBox(width: 10),
+                _buildStatTile('Selesai', '$doneCount', Icons.check_circle_rounded, const Color(0xFF16A34A), const Color(0xFFF0FDF4)),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Section Title
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Column(
@@ -37,40 +77,73 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Tugas Aktif',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                      'Tugas Saya',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFF7ED),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFFFED7AA)),
                       ),
                       child: Text(
-                        '${tugasList.length} tugas',
+                        '${myTasks.length} tugas',
                         style: const TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                // Daftar tugas dari state
-                if (tugasList.isEmpty)
+                const SizedBox(height: 14),
+
+                if (myTasks.isEmpty)
                   _buildEmptyState()
                 else ...[
-                  ...tugasList.asMap().entries.map((entry) {
+                  ...myTasks.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final tugas = entry.value;
                     return _buildTugasCard(context, tugas, idx);
                   }),
-                  _buildEmptyState(),
                 ],
                 const SizedBox(height: 100),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildStatTile(String label, String value, IconData icon, Color color, Color bg) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF1F5F9)),
+          boxShadow: [
+            BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+              child: Icon(icon, color: color, size: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color),
+            ),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -82,19 +155,19 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          height: 180,
+          height: 200,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [_orangeDark, _orange],
+              colors: [_orangeDark, _orange, Color(0xFFF97316)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(28),
-              bottomRight: Radius.circular(28),
+              bottomLeft: Radius.circular(32),
+              bottomRight: Radius.circular(32),
             ),
           ),
-          padding: const EdgeInsets.only(top: 52, left: 20, right: 20, bottom: 20),
+          padding: const EdgeInsets.only(top: 56, left: 20, right: 20, bottom: 20),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,70 +175,102 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Mode Pemberi Kerja', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 2),
-                  Text(name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                  const Text('Dashboard Pemberi Kerja', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 4),
+                  Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
                     ),
-                    child: const Text('🔶 Pemberi Kerja Aktif', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                    child: Row(
+                      children: const [
+                        Icon(Icons.stars_rounded, color: Colors.white, size: 13),
+                        SizedBox(width: 4),
+                        Text('Akun Pemberi Kerja', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              Row(
-                children: [
-                  Stack(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
-                        child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 22),
-                      ),
-                      Positioned(
-                        right: 6, top: 6,
-                        child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 8),
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.white,
-                    child: Text(initial, style: const TextStyle(color: _orangeDark, fontSize: 16, fontWeight: FontWeight.bold)),
-                  ),
-                ],
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: Colors.white,
+                child: Text(initial, style: const TextStyle(color: _orangeDark, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ),
+
         // Card Saldo
         Positioned(
-          top: 160,
+          top: 170,
           left: 16,
           right: 16,
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: _orange.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 6))],
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: _orange.withValues(alpha: 0.14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Saldo Anda', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                const Text('Rp 300.000', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.account_balance_wallet_rounded, size: 18, color: _orange),
+                        SizedBox(width: 8),
+                        Text(
+                          'Saldo JasaMu',
+                          style: TextStyle(color: Color(0xFF475569), fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Pemberi Kerja',
+                        style: TextStyle(color: _orange, fontSize: 10, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  formatRupiah(saldo),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildIconAction(Icons.add_circle_outline, 'Isi Saldo'),
-                    _buildIconAction(Icons.arrow_downward, 'Minta'),
-                    _buildIconAction(Icons.send_outlined, 'Kirim'),
+                    _buildIconAction(Icons.add_circle_outline_rounded, 'Isi Saldo'),
+                    _buildIconAction(Icons.arrow_downward_rounded, 'Minta'),
+                    _buildIconAction(Icons.send_rounded, 'Kirim'),
                     _buildIconAction(Icons.account_balance_wallet_outlined, 'Tarik Tunai'),
                   ],
                 ),
@@ -173,7 +278,7 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 330),
+        const SizedBox(height: 350),
       ],
     );
   }
@@ -182,77 +287,130 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(14)),
           child: Icon(icon, color: _orange, size: 22),
         ),
         const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
       ],
     );
   }
 
   Widget _buildTugasCard(BuildContext context, Map<String, dynamic> tugas, int index) {
     final bool isWaiting = tugas['isWaiting'] as bool? ?? true;
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailTugasAktifPage(
-              tugas: tugas,
-              index: index,
-              onDelete: onDeleteTugas,
-              onEdit: onEditTugas,
-            ),
+    final String? workerName = tugas['workerName'];
+    final String statusStr = tugas['status'] ?? (isWaiting ? 'Menunggu pekerja' : 'Sedang dikerjakan');
+
+    Color statusBg = const Color(0xFFFFF7ED);
+    Color statusColor = _orange;
+    if (statusStr == 'Selesai') {
+      statusBg = const Color(0xFFF0FDF4);
+      statusColor = const Color(0xFF16A34A);
+    } else if (statusStr == 'Sedang dikerjakan' || statusStr == 'Proses') {
+      statusBg = const Color(0xFFEFF6FF);
+      statusColor = const Color(0xFF2563EB);
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3))],
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tugas['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B))),
-                  const SizedBox(height: 4),
-                  Text('${tugas['time']} • ${tugas['client']}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Text(tugas['price'] ?? '', style: const TextStyle(color: _orange, fontWeight: FontWeight.bold, fontSize: 14)),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isWaiting ? const Color(0xFFFFF7ED) : const Color(0xFFF0FDF4),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    tugas['status'] ?? '',
-                    style: TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.bold,
-                      color: isWaiting ? _orange : const Color(0xFF16A34A),
-                    ),
-                  ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DetailTugasAktifPage(
+                  tugas: tugas,
+                  index: index,
+                  currentUserData: userData,
+                  onDelete: onDeleteTugas,
+                  onEdit: onEditTugas,
+                  onSelesaikan: () => onSelesaikanTugas?.call(tugas['id'] ?? index),
                 ),
-                const SizedBox(height: 8),
-                const Icon(Icons.chevron_right, color: Colors.grey, size: 18),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tugas['title'] ?? 'Pekerjaan',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0F172A)),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        statusStr,
+                        style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tugas['kategori'] ?? 'Umum',
+                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          workerName != null ? Icons.person_rounded : Icons.hourglass_empty_rounded,
+                          size: 16,
+                          color: workerName != null ? const Color(0xFF2563EB) : _orange,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          workerName != null ? 'Pekerja: $workerName' : 'Belum ada pekerja',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: workerName != null ? const Color(0xFF1E293B) : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      tugas['price'] ?? '',
+                      style: const TextStyle(color: _orange, fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -261,22 +419,31 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFED7AA)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
       ),
       child: Column(
-        children: const [
-          Icon(Icons.construction, color: _orange, size: 28),
-          SizedBox(height: 8),
-          Text('Belum ada tugas lain', style: TextStyle(fontWeight: FontWeight.bold, color: _orange, fontSize: 14)),
-          SizedBox(height: 4),
-          Text(
-            'Tekan + di bagian bawah untuk buat tugas baru!',
-            style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF7ED),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.post_add_rounded, color: _orange, size: 36),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Belum Ada Tugas Diposting',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tekan tombol + di bawah untuk memposting tugas pekerjaan jasa baru!',
+            style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
             textAlign: TextAlign.center,
           ),
         ],

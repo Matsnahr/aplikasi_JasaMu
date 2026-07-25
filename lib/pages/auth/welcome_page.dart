@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'login_phone_page.dart';
+import 'login_page.dart';
 import 'register_page.dart';
 
 class WelcomePage extends StatelessWidget {
@@ -16,8 +16,7 @@ class WelcomePage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(),
-              // Placeholder for image
-              const Icon(Icons.handshake, size: 120, color: Color(0xFF2563EB)),
+              Image.asset('assets/images/logo.png', height: 160),
               const SizedBox(height: 40),
               const Text(
                 'Selamat datang di Jasamu!',
@@ -40,7 +39,7 @@ class WelcomePage extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const LoginPhonePage()),
+                      MaterialPageRoute(builder: (context) => const LoginPage()),
                     );
                   },
                   style: ElevatedButton.styleFrom(

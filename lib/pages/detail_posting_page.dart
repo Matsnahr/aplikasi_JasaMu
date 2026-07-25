@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_image.dart';
 
 class DetailPostingPage extends StatelessWidget {
   final String kategori;
@@ -10,6 +11,9 @@ class DetailPostingPage extends StatelessWidget {
   final TimeOfDay? jam;
   final String upah;
 
+  final String? fotoPath;
+  final String? metodePembayaran;
+
   const DetailPostingPage({
     super.key,
     required this.kategori,
@@ -20,6 +24,8 @@ class DetailPostingPage extends StatelessWidget {
     this.tanggal,
     this.jam,
     required this.upah,
+    this.fotoPath,
+    this.metodePembayaran,
   });
 
   static const Color _orange = Color(0xFFEA580C);
@@ -52,23 +58,34 @@ class DetailPostingPage extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            // Placeholder image area
-            Container(
-              width: double.infinity,
-              height: 180,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.image_outlined, size: 60, color: Colors.grey.shade400),
-                  const SizedBox(height: 8),
-                  Text('Foto Pekerjaan', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
-                ],
-              ),
-            ),
+            // Foto pekerjaan
+            Builder(builder: (context) {
+              final hasPhoto = fotoPath != null && fotoPath!.isNotEmpty;
+              return Container(
+                width: double.infinity,
+                height: 200,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(16),
+                  border: hasPhoto
+                      ? Border.all(color: _orange.withValues(alpha: 0.4), width: 2)
+                      : null,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(hasPhoto ? 14 : 16),
+                  child: hasPhoto
+                      ? AppImage(path: fotoPath!, fit: BoxFit.cover)
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.image_outlined, size: 60, color: Colors.grey.shade400),
+                            const SizedBox(height: 8),
+                            Text('Tidak ada foto dilampirkan', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                          ],
+                        ),
+                ),
+              );
+            }),
             const SizedBox(height: 20),
 
             // Job name card
@@ -184,7 +201,33 @@ class DetailPostingPage extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Upah', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B))),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Upah', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B))),
+                      if (metodePembayaran != null) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(
+                              metodePembayaran == 'Saldo JasaMu' ? Icons.account_balance_wallet_rounded : Icons.payments_rounded,
+                              size: 12,
+                              color: metodePembayaran == 'Saldo JasaMu' ? _orange : const Color(0xFF16A34A),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              metodePembayaran!,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: metodePembayaran == 'Saldo JasaMu' ? _orange : const Color(0xFF16A34A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                   Text(
                     'Rp $upah',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _orange),

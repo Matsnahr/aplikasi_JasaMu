@@ -31,13 +31,13 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     final user = {
-      'name': _nameController.text,
-      'email': _emailController.text,
-      'password': _passwordController.text,
-      'phone': _phoneController.text,
+      'name': _nameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text.trim(),
+      'phone': _phoneController.text.trim(),
       'gender': _gender,
       'role': 'Pengguna',
-      'address': _addressController.text,
+      'address': _addressController.text.trim(),
     };
 
     try {
