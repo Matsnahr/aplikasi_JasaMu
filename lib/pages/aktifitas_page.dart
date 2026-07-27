@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../database/db_helper.dart';
 import '../widgets/app_image.dart';
+import '../widgets/rating_dialog.dart';
 
 class AktifitasPage extends StatefulWidget {
   final Map<String, dynamic>? userData;
   final List<Map<String, dynamic>> aktivitasList;
   final int saldo;
-  final Function(int) onSelesaikan;
+  final Function(int, {String? proofPhotoPath}) onSelesaikan;
 
   const AktifitasPage({
     super.key,
@@ -283,8 +284,8 @@ class _AktifitasPageState extends State<AktifitasPage> {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
-                          // Panggil callback selesaikan
-                          widget.onSelesaikan(idx);
+                          // Panggil callback selesaikan dengan foto bukti
+                          widget.onSelesaikan(idx, proofPhotoPath: proofFilePath);
                         },
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
                         label: Text(
@@ -845,6 +846,42 @@ class _AktifitasPageState extends State<AktifitasPage> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ],
+
+                // Tombol Beri Rating untuk Pekerjaan yang Selesai (oleh Pemberi Kerja)
+                if (status == 'Selesai' && (role == 'Pemberi Kerja' || role == 'Pekerja & Pemberi Kerja')) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        final taskId = tugas['id']?.toString() ?? '';
+                        final taskTitle = tugas['title']?.toString() ?? 'Pekerjaan';
+                        final wName = tugas['workerName']?.toString() ?? counterpartName;
+                        final wPhone = tugas['workerPhone']?.toString() ?? '';
+                        RatingDialog.show(
+                          context,
+                          taskId: taskId,
+                          taskTitle: taskTitle,
+                          workerName: wName,
+                          workerPhone: wPhone,
+                          onRatingSubmitted: () {
+                            setState(() {});
+                          },
+                        );
+                      },
+                      icon: const Icon(Icons.star_rounded, size: 18, color: Color(0xFFD97706)),
+                      label: const Text('Beri Rating Pekerja', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD97706))),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFFCD34D)),
+                        backgroundColor: const Color(0xFFFEF3C7),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
                     ),
                   ),
                 ],

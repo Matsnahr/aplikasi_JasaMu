@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chat_detail_page.dart';
+import '../widgets/app_image.dart';
 
 class DetailTugasPage extends StatelessWidget {
   final Map<String, dynamic> tugas;
@@ -26,6 +27,8 @@ class DetailTugasPage extends StatelessWidget {
     final detail = tugas['detail'] ?? '-';
     final price = tugas['price'] ?? '-';
 
+    final String fotoPath = (tugas['fotoPath'] ?? '').toString().trim();
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -50,12 +53,34 @@ class DetailTugasPage extends StatelessWidget {
               style: TextStyle(color: Colors.orange, fontSize: 12),
             ),
             const SizedBox(height: 20),
+
+            // Foto Pekerjaan
             Center(
-              child: Container(
-                height: 120,
-                width: 150,
-                color: Colors.grey.shade200, // Placeholder gambar meja
-                child: const Icon(Icons.image, size: 50, color: Colors.grey),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: fotoPath.isNotEmpty
+                    ? AppImage(
+                        path: fotoPath,
+                        width: double.infinity,
+                        height: 180,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        height: 120,
+                        width: 150,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.image_not_supported_rounded, size: 40, color: Colors.grey),
+                            SizedBox(height: 6),
+                            Text('Tidak ada foto', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                          ],
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 20),

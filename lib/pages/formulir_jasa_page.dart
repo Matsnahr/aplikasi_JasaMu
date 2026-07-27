@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/app_image.dart';
+import '../widgets/location_autocomplete_field.dart';
 import 'detail_posting_page.dart';
 
 class FormulirJasaPage extends StatefulWidget {
   final void Function(Map<String, dynamic>)? onTaskAdded;
   final int saldo;
 
-  const FormulirJasaPage({super.key, this.onTaskAdded, this.saldo = 300000});
+  const FormulirJasaPage({super.key, this.onTaskAdded, this.saldo = 0});
 
   @override
   State<FormulirJasaPage> createState() => _FormulirJasaPageState();
@@ -376,18 +377,20 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
               // Lokasi Awal
               _buildSectionLabel('Lokasi Awal'),
               const SizedBox(height: 8),
-              _buildLocationField(
-                _lokasiAwalCtrl,
-                'Masukkan alamat / pilih di peta',
+              LocationAutocompleteField(
+                controller: _lokasiAwalCtrl,
+                hint: 'Cari kecamatan, kota, atau provinsi awal...',
+                accentColor: _orange,
               ),
               const SizedBox(height: 20),
 
               // Lokasi Tujuan
               _buildSectionLabel('Lokasi Tujuan'),
               const SizedBox(height: 8),
-              _buildLocationField(
-                _lokasiTujuanCtrl,
-                'Masukkan alamat / pilih di peta',
+              LocationAutocompleteField(
+                controller: _lokasiTujuanCtrl,
+                hint: 'Cari kecamatan, kota, atau provinsi tujuan...',
+                accentColor: _orange,
               ),
               const SizedBox(height: 20),
 
@@ -558,39 +561,7 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
     );
   }
 
-  Widget _buildLocationField(TextEditingController ctrl, String hint) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: ctrl,
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Icon(
-              Icons.location_on_outlined,
-              color: _orange.withValues(alpha: 0.7),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // _buildLocationField dihapus — digantikan oleh LocationAutocompleteField widget
 
   Widget _buildDateTimePicker({
     required IconData icon,

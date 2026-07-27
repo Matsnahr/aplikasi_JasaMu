@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'temukan_pekerjaan_page.dart';
+import 'notifikasi_page.dart';
 import '../widgets/job_card.dart';
 import '../database/db_helper.dart';
 
@@ -8,6 +9,9 @@ class BerandaPage extends StatefulWidget {
   final List<Map<String, dynamic>> tugasList;
   final int saldo;
   final Function(Map<String, dynamic>) onAmbilPekerjaan;
+  final List<Map<String, dynamic>> notifikasiList;
+  final Function(int) onMarkNotifRead;
+  final VoidCallback onClearNotif;
 
   const BerandaPage({
     super.key,
@@ -15,6 +19,9 @@ class BerandaPage extends StatefulWidget {
     required this.tugasList,
     required this.saldo,
     required this.onAmbilPekerjaan,
+    this.notifikasiList = const [],
+    required this.onMarkNotifRead,
+    required this.onClearNotif,
   });
 
   @override
@@ -263,6 +270,7 @@ class _BerandaPageState extends State<BerandaPage> {
   Widget _buildHeaderSection(BuildContext context) {
     final String name = widget.userData['name'] ?? 'Pengguna';
     final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'P';
+    final int unreadCount = widget.notifikasiList.where((n) => n['isRead'] != true).length;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -319,26 +327,101 @@ class _BerandaPageState extends State<BerandaPage> {
                       ),
                     ],
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 4)),
-                      ],
-                    ),
-                    child: CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          color: Color(0xFF1E40AF),
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                  Row(
+                    children: [
+                      // Bell notification icon
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => NotifikasiPage(
+                                notifikasiList: widget.notifikasiList,
+                                onClearAll: widget.onClearNotif,
+                                onMarkRead: widget.onMarkNotifRead,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(9),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.notifications_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                top: -3,
+                                right: -3,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF97316),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 1.5),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFF97316).withValues(alpha: 0.5),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  child: Text(
+                                    unreadCount > 9 ? '9+' : '$unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      // Avatar
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
+                          boxShadow: [
+                            BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 4)),
+                          ],
+                        ),
+                        child: CircleAvatar(
+                          radius: 22,
+                          backgroundColor: Colors.white,
+                          child: Text(
+                            initial,
+                            style: const TextStyle(
+                              color: Color(0xFF1E40AF),
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

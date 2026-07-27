@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'chat_detail_page.dart';
+import '../widgets/app_image.dart';
+import '../widgets/rating_dialog.dart';
 
 class DetailTugasAktifPage extends StatelessWidget {
   final Map<String, dynamic> tugas;
@@ -274,6 +276,95 @@ class DetailTugasAktifPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+
+            // Foto Bukti Penyelesaian (dari Pekerja) - hanya tampil jika selesai & ada foto
+            if (statusStr == 'Selesai') ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: _cardDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDF4),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.verified_rounded, color: Color(0xFF16A34A), size: 18),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Foto Bukti Penyelesaian',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if ((tugas['proofPhotoPath'] ?? '').toString().isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: AppImage(
+                          path: tugas['proofPhotoPath'].toString(),
+                          width: double.infinity,
+                          height: 200,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    else
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: const Column(
+                          children: [
+                            Icon(Icons.image_not_supported_rounded, size: 36, color: Colors.grey),
+                            SizedBox(height: 6),
+                            Text('Pekerja tidak melampirkan foto bukti', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    // Tombol Beri Rating
+                    if ((tugas['workerName'] ?? '').toString().isNotEmpty)
+                      Builder(
+                        builder: (ctx) => SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              RatingDialog.show(
+                                ctx,
+                                taskId: tugas['id']?.toString() ?? '',
+                                taskTitle: tugas['title']?.toString() ?? 'Pekerjaan',
+                                workerName: tugas['workerName']?.toString() ?? '',
+                                workerPhone: tugas['workerPhone']?.toString() ?? '',
+                                onRatingSubmitted: () {},
+                              );
+                            },
+                            icon: const Icon(Icons.star_rounded, size: 18),
+                            label: const Text('Beri Rating Pekerja', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFACC15),
+                              foregroundColor: const Color(0xFF713F12),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
 
             // Tombol Tandai Selesai (Jika sedang dikerjakan)
             if (statusStr == 'Sedang dikerjakan' && onSelesaikan != null) ...[

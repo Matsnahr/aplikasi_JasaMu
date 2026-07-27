@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'detail_tugas_aktif_page.dart';
+import 'notifikasi_page.dart';
 import '../database/db_helper.dart';
 
 class BerandaPemberiKerjaPage extends StatelessWidget {
@@ -9,15 +10,21 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
   final Function(int) onDeleteTugas;
   final Function(int, Map<String, dynamic>) onEditTugas;
   final Function(dynamic)? onSelesaikanTugas;
+  final List<Map<String, dynamic>> notifikasiList;
+  final Function(int) onMarkNotifRead;
+  final VoidCallback onClearNotif;
 
   const BerandaPemberiKerjaPage({
     super.key,
     required this.userData,
     required this.tugasList,
-    this.saldo = 300000,
+    this.saldo = 0,
     required this.onDeleteTugas,
     required this.onEditTugas,
     this.onSelesaikanTugas,
+    this.notifikasiList = const [],
+    required this.onMarkNotifRead,
+    required this.onClearNotif,
   });
 
   static const Color _orange = Color(0xFFEA580C);
@@ -48,7 +55,7 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeaderSection(name),
+          _buildHeaderSection(context, name),
           const SizedBox(height: 24),
 
           // Dashboard Stats Row
@@ -148,8 +155,9 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderSection(String name) {
+  Widget _buildHeaderSection(BuildContext context, String name) {
     final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'P';
+    final int unreadCount = notifikasiList.where((n) => n['isRead'] != true).length;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -196,10 +204,77 @@ class BerandaPemberiKerjaPage extends StatelessWidget {
                   ),
                 ],
               ),
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: Colors.white,
-                child: Text(initial, style: const TextStyle(color: _orangeDark, fontSize: 18, fontWeight: FontWeight.bold)),
+              Row(
+                children: [
+                  // Bell notification icon
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => NotifikasiPage(
+                            notifikasiList: notifikasiList,
+                            onClearAll: onClearNotif,
+                            onMarkRead: onMarkNotifRead,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.notifications_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        if (unreadCount > 0)
+                          Positioned(
+                            top: -3,
+                            right: -3,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _orangeDark, width: 1.5),
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 18,
+                                minHeight: 18,
+                              ),
+                              child: Text(
+                                unreadCount > 9 ? '9+' : '$unreadCount',
+                                style: const TextStyle(
+                                  color: _orangeDark,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Colors.white,
+                    child: Text(initial, style: const TextStyle(color: _orangeDark, fontSize: 18, fontWeight: FontWeight.bold)),
+                  ),
+                ],
               ),
             ],
           ),

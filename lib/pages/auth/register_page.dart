@@ -110,16 +110,12 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 16),
             const Text('Jenis Kelamin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             const SizedBox(height: 8),
-            RadioGroup<String>(
-              groupValue: _gender,
-              onChanged: (value) => setState(() => _gender = value!),
-              child: Row(
-                children: [
-                  Expanded(child: _buildRadioTile('Laki-laki')),
-                  const SizedBox(width: 8),
-                  Expanded(child: _buildRadioTile('Perempuan')),
-                ],
-              ),
+            Row(
+              children: [
+                Expanded(child: _buildRadioTile('Laki-laki')),
+                const SizedBox(width: 8),
+                Expanded(child: _buildRadioTile('Perempuan')),
+              ],
             ),
             const SizedBox(height: 16),
             const Text('Alamat Lengkap', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
@@ -190,17 +186,40 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildRadioTile(String title) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: RadioListTile<String>(
-        title: Text(title, style: const TextStyle(fontSize: 11)),
-        value: title,
-        activeColor: const Color(0xFF2563EB),
-        contentPadding: EdgeInsets.zero,
-        dense: true,
+    final bool isSelected = _gender == title;
+    return InkWell(
+      onTap: () => setState(() => _gender = title),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 18,
+              color: isSelected ? const Color(0xFF2563EB) : Colors.grey,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? const Color(0xFF2563EB) : Colors.black87,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

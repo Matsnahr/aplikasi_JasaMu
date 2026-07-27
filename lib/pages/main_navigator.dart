@@ -5,6 +5,7 @@ import 'aktifitas_page.dart';
 import 'chat_list_page.dart';
 import 'profil_page.dart';
 import 'formulir_jasa_page.dart';
+import '../widgets/rating_dialog.dart';
 
 import '../database/db_helper.dart';
 
@@ -26,7 +27,8 @@ class _MainNavigatorState extends State<MainNavigator> {
   // Daftar tugas aktif yang dikelola oleh MainNavigator (shared state)
   List<Map<String, dynamic>> _tugasList = [];
   List<Map<String, dynamic>> _aktivitasList = [];
-  int _saldo = 300000;
+  List<Map<String, dynamic>> _notifikasiList = [];
+  int _saldo = 0;
   bool _isLoadingTasks = true;
 
   @override
@@ -44,19 +46,20 @@ class _MainNavigatorState extends State<MainNavigator> {
 
   Future<void> _loadPersistedTasks() async {
     try {
-      final phone = widget.userData['phone']?.toString() ?? '';
-      final name = widget.userData['name']?.toString() ?? '';
+      final phone = _userData['phone']?.toString() ?? widget.userData['phone']?.toString() ?? '';
+      final name = _userData['name']?.toString() ?? widget.userData['name']?.toString() ?? '';
       final normPhone = DbHelper.normalizePhone(phone);
       final tasks = await DbHelper().getTasks();
       final userSaldo = await DbHelper().getUserSaldo(phone);
+      final notifs = await DbHelper().getNotifications(phone);
 
       if (mounted) {
         setState(() {
           _saldo = userSaldo;
           _tugasList = tasks;
+          _notifikasiList = notifs;
 
           // Filter aktivitas khusus akun ini (baik sebagai pekerja maupun pemberi kerja)
-          // Menggunakan normalizePhone untuk konsistensi perbandingan nomor HP
           _aktivitasList = tasks.where((t) {
             final tWorkerPhone = DbHelper.normalizePhone(t['workerPhone']?.toString() ?? '');
             final tEmployerPhone = DbHelper.normalizePhone(t['employerPhone']?.toString() ?? '');
@@ -87,9 +90,31 @@ class _MainNavigatorState extends State<MainNavigator> {
     }
   }
 
+  void _onMarkNotifRead(int index) async {
+    final phone = _userData['phone']?.toString() ?? widget.userData['phone']?.toString() ?? '';
+    setState(() {
+      if (index >= 0 && index < _notifikasiList.length) {
+        _notifikasiList[index]['isRead'] = true;
+      }
+    });
+    if (phone.isNotEmpty) {
+      await DbHelper().saveNotifications(phone, _notifikasiList);
+    }
+  }
+
+  void _onClearNotif() async {
+    final phone = _userData['phone']?.toString() ?? widget.userData['phone']?.toString() ?? '';
+    setState(() {
+      _notifikasiList.clear();
+    });
+    if (phone.isNotEmpty) {
+      await DbHelper().saveNotifications(phone, []);
+    }
+  }
+
   Future<void> _saveTasksToDb() async {
     await DbHelper().saveTasks(_tugasList);
-    final phone = widget.userData['phone']?.toString();
+    final phone = _userData['phone']?.toString() ?? widget.userData['phone']?.toString();
     if (phone != null && phone.isNotEmpty) {
       await DbHelper().saveUserSaldo(phone, _saldo);
     }
@@ -111,8 +136,8 @@ class _MainNavigatorState extends State<MainNavigator> {
       if (newTugas['id'] == null) {
         newTugas['id'] = 'TASK-${DateTime.now().millisecondsSinceEpoch}';
       }
-      newTugas['client'] = widget.userData['name'] ?? 'Pemberi Kerja';
-      newTugas['employerPhone'] = widget.userData['phone'] ?? '';
+      newTugas['client'] = _userData['name'] ?? widget.userData['name'] ?? 'Pemberi Kerja';
+      newTugas['employerPhone'] = _userData['phone'] ?? widget.userData['phone'] ?? '';
       newTugas['status'] = 'Menunggu pekerja';
       newTugas['isWaiting'] = true;
       _tugasList.insert(0, newTugas);
@@ -151,9 +176,14 @@ class _MainNavigatorState extends State<MainNavigator> {
     _saveTasksToDb();
   }
 
-  void _ambilPekerjaan(Map<String, dynamic> tugas) {
+  void _ambilPekerjaan(Map<String, dynamic> tugas) async {
+    final String workerName = _userData['name'] ?? widget.userData['name'] ?? 'Pekerja';
+    final String workerPhone = _userData['phone'] ?? widget.userData['phone'] ?? '';
+    final String employerPhone = tugas['employerPhone']?.toString() ?? '';
+    final String taskTitle = tugas['title']?.toString() ?? 'Pekerjaan';
+    final String taskId = tugas['id']?.toString() ?? '';
+
     setState(() {
-      String taskId = tugas['id'] ?? '';
       int index = _tugasList.indexWhere((t) =>
         (taskId.isNotEmpty && t['id'] == taskId) ||
         (t['title'] == tugas['title'] && t['time'] == tugas['time'])
@@ -162,8 +192,8 @@ class _MainNavigatorState extends State<MainNavigator> {
       if (index != -1) {
         _tugasList[index]['status'] = 'Sedang dikerjakan';
         _tugasList[index]['isWaiting'] = false;
-        _tugasList[index]['workerName'] = widget.userData['name'] ?? 'Pekerja';
-        _tugasList[index]['workerPhone'] = widget.userData['phone'] ?? '';
+        _tugasList[index]['workerName'] = workerName;
+        _tugasList[index]['workerPhone'] = workerPhone;
 
         final activeTask = Map<String, dynamic>.from(_tugasList[index]);
         activeTask['status'] = 'Proses';
@@ -180,9 +210,56 @@ class _MainNavigatorState extends State<MainNavigator> {
       }
     });
     _saveTasksToDb();
+
+    // 1. Kirim notifikasi ke pemberi kerja (Diambil & Dalam Proses)
+    if (employerPhone.isNotEmpty) {
+      await DbHelper().addNotification(
+        targetPhone: employerPhone,
+        title: 'Pekerjaan Diambil!',
+        body: '$workerName telah mengambil pekerjaan "$taskTitle".',
+        type: 'ambil',
+        taskId: taskId,
+      );
+      await DbHelper().addNotification(
+        targetPhone: employerPhone,
+        title: 'Pekerjaan Dalam Proses',
+        body: 'Pekerjaan "$taskTitle" saat ini sedang dalam proses pengerjaan oleh $workerName.',
+        type: 'proses',
+        taskId: taskId,
+      );
+    }
+
+    // 2. Kirim notifikasi ke pekerja sendiri (Diambil & Dalam Proses)
+    if (workerPhone.isNotEmpty) {
+      await DbHelper().addNotification(
+        targetPhone: workerPhone,
+        title: 'Pekerjaan Berhasil Diambil',
+        body: 'Kamu telah mengambil pekerjaan "$taskTitle".',
+        type: 'ambil',
+        taskId: taskId,
+      );
+      await DbHelper().addNotification(
+        targetPhone: workerPhone,
+        title: 'Pekerjaan Dalam Proses',
+        body: 'Pekerjaan "$taskTitle" sedang dalam proses pengerjaan. Silakan selesaikan tepat waktu.',
+        type: 'proses',
+        taskId: taskId,
+      );
+    }
+
+    // Reload notifikasi lokal
+    final myPhone = workerPhone;
+    if (myPhone.isNotEmpty) {
+      final notifs = await DbHelper().getNotifications(myPhone);
+      if (mounted) {
+        setState(() {
+          _notifikasiList = notifs;
+        });
+      }
+    }
   }
 
-  void _selesaikanPekerjaan(dynamic taskIdentifier) async {
+  void _selesaikanPekerjaan(dynamic taskIdentifier, {String? proofPhotoPath}) async {
     Map<String, dynamic>? targetTask;
     int tugasIdx = -1;
     int aktIdx = -1;
@@ -208,48 +285,173 @@ class _MainNavigatorState extends State<MainNavigator> {
       aktIdx = _aktivitasList.indexWhere((a) => (id.isNotEmpty && a['id'] == id) || (a['title'] == targetTask?['title'] && a['time'] == targetTask?['time']));
     }
 
-    final String metode = targetTask?['metodePembayaran']?.toString() ?? targetTask?['metode']?.toString() ?? 'Tunai';
-    final String priceStr = (targetTask?['price'] ?? '0').toString().replaceAll(RegExp(r'[^0-9]'), '');
+    if (targetTask == null) return;
+
+    final String metode = targetTask['metodePembayaran']?.toString() ?? targetTask['metode']?.toString() ?? 'Tunai';
+    final String priceStr = (targetTask['price'] ?? '0').toString().replaceAll(RegExp(r'[^0-9]'), '');
     final int priceInt = int.tryParse(priceStr) ?? 0;
 
-    final myPhone = DbHelper.normalizePhone(widget.userData['phone']?.toString() ?? '');
-    final myName = (widget.userData['name'] ?? '').toString().trim();
-    final empPhone = DbHelper.normalizePhone(targetTask?['employerPhone']?.toString() ?? '');
-    final empName = (targetTask?['client'] ?? '').toString().trim();
+    final myPhone = DbHelper.normalizePhone(_userData['phone']?.toString() ?? widget.userData['phone']?.toString() ?? '');
+    final empPhone = DbHelper.normalizePhone(targetTask['employerPhone']?.toString() ?? '');
+    final workerPhone = DbHelper.normalizePhone(targetTask['workerPhone']?.toString() ?? '');
 
-    final bool isMyEmployer = (myPhone.isNotEmpty && empPhone == myPhone) || (myName.isNotEmpty && empName == myName);
-
+    // 1. Update status tugas & simpan foto bukti ke task data
     setState(() {
       if (tugasIdx != -1) {
         _tugasList[tugasIdx]['status'] = 'Selesai';
         _tugasList[tugasIdx]['isWaiting'] = false;
+        if (proofPhotoPath != null && proofPhotoPath.isNotEmpty) {
+          _tugasList[tugasIdx]['proofPhotoPath'] = proofPhotoPath;
+        }
       }
       if (aktIdx != -1) {
         _aktivitasList[aktIdx]['status'] = 'Selesai';
-      }
-
-      if (metode == 'Saldo JasaMu' || metode == 'Saldo') {
-        // Jika user saat ini adalah Pemberi Kerja: potong saldonya
-        if (isMyEmployer) {
-          _saldo = (_saldo - priceInt).clamp(0, 999999999);
-        } else {
-          // Jika user saat ini adalah Pekerja: tambah saldonya dari transfer saldo
-          _saldo += priceInt;
+        if (proofPhotoPath != null && proofPhotoPath.isNotEmpty) {
+          _aktivitasList[aktIdx]['proofPhotoPath'] = proofPhotoPath;
         }
-      } else {
-        // Jika metode Tunai (Cash), pembayaran dilakukan tunai di tempat.
-        // Jika user adalah pekerja, uang tunai diterima fisik (atau tidak memotong saldo e-wallet).
       }
     });
 
-    // Jika metode Saldo dan Pemberi Kerja adalah user lain di database, kurangi saldo user tersebut di DB
-    if ((metode == 'Saldo JasaMu' || metode == 'Saldo') && !isMyEmployer && empPhone.isNotEmpty) {
-      final empSaldo = await DbHelper().getUserSaldo(empPhone);
-      final newEmpSaldo = (empSaldo - priceInt).clamp(0, 999999999);
-      await DbHelper().saveUserSaldo(empPhone, newEmpSaldo);
+    // 2. Penyesuaian Saldo untuk Pekerja & Pemberi Kerja
+    if (metode == 'Saldo JasaMu' || metode == 'Saldo') {
+      // Potong Saldo Pemberi Kerja (Employer)
+      if (empPhone.isNotEmpty) {
+        final currentEmpSaldo = await DbHelper().getUserSaldo(empPhone);
+        final updatedEmpSaldo = (currentEmpSaldo - priceInt).clamp(0, 999999999);
+        await DbHelper().saveUserSaldo(empPhone, updatedEmpSaldo);
+        if (myPhone.isNotEmpty && myPhone == empPhone) {
+          setState(() {
+            _saldo = updatedEmpSaldo;
+          });
+        }
+      }
+
+      // Tambahkan Saldo ke Pekerja (Worker)
+      if (workerPhone.isNotEmpty) {
+        final currentWorkerSaldo = await DbHelper().getUserSaldo(workerPhone);
+        final updatedWorkerSaldo = currentWorkerSaldo + priceInt;
+        await DbHelper().saveUserSaldo(workerPhone, updatedWorkerSaldo);
+        if (myPhone.isNotEmpty && myPhone == workerPhone) {
+          setState(() {
+            _saldo = updatedWorkerSaldo;
+          });
+        }
+      }
+    } else {
+      // Metode Tunai: Tambahkan hasil pengerjaan tugas ke saldo Pekerja (Worker)
+      if (workerPhone.isNotEmpty) {
+        final currentWorkerSaldo = await DbHelper().getUserSaldo(workerPhone);
+        final updatedWorkerSaldo = currentWorkerSaldo + priceInt;
+        await DbHelper().saveUserSaldo(workerPhone, updatedWorkerSaldo);
+        if (myPhone.isNotEmpty && myPhone == workerPhone) {
+          setState(() {
+            _saldo = updatedWorkerSaldo;
+          });
+        }
+      }
     }
 
+    final myName = (_userData['name'] ?? widget.userData['name'] ?? '').toString().trim();
+    final empName = (targetTask['client'] ?? '').toString().trim();
+    final bool isMyEmployer = (myPhone.isNotEmpty && empPhone == myPhone) || (myName.isNotEmpty && empName == myName);
+
     _saveTasksToDb();
+
+    // Notifikasi dan Dialog Rating (khusus Pemberi Kerja)
+    final String taskId = targetTask['id']?.toString() ?? '';
+    final String taskTitle = targetTask['title']?.toString() ?? 'Pekerjaan';
+    final String wName = targetTask['workerName']?.toString() ?? 'Pekerja';
+    final String wPhone = targetTask['workerPhone']?.toString() ?? '';
+
+    // Kirim notifikasi ke Pemberi Kerja
+    if (empPhone.isNotEmpty) {
+      await DbHelper().addNotification(
+        targetPhone: empPhone,
+        title: 'Pekerjaan Selesai!',
+        body: 'Pekerjaan "$taskTitle" telah diselesaikan oleh $wName.',
+        type: 'selesai',
+        taskId: taskId,
+      );
+    }
+
+    // Kirim notifikasi ke Pekerja
+    if (wPhone.isNotEmpty) {
+      await DbHelper().addNotification(
+        targetPhone: wPhone,
+        title: 'Pekerjaan Selesai!',
+        body: 'Pekerjaan "$taskTitle" telah dikonfirmasi selesai. Upah/Saldo telah ditambahkan.',
+        type: 'selesai',
+        taskId: taskId,
+      );
+    }
+
+    // Reload notifikasi lokal
+    if (myPhone.isNotEmpty) {
+      final notifs = await DbHelper().getNotifications(myPhone);
+      if (mounted) {
+        setState(() {
+          _notifikasiList = notifs;
+        });
+      }
+    }
+
+    if (mounted) {
+      if (isMyEmployer) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Pekerjaan "$taskTitle" telah dikonfirmasi selesai!',
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF16A34A),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+
+        // Hanya tampilkan Dialog Rating jika akun yang login adalah Pemberi Kerja
+        if (wPhone.isNotEmpty || wName.isNotEmpty) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (mounted) {
+              RatingDialog.show(
+                context,
+                taskId: taskId,
+                taskTitle: taskTitle,
+                workerName: wName,
+                workerPhone: wPhone,
+                onRatingSubmitted: () {
+                  setState(() {});
+                },
+              );
+            }
+          });
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Pekerjaan "$taskTitle" berhasil diselesaikan! Upah/Saldo telah ditambahkan.',
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF16A34A),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    }
   }
 
   void _onFabPressed() {
@@ -274,18 +476,25 @@ class _MainNavigatorState extends State<MainNavigator> {
             onDeleteTugas: _deleteTugas,
             onEditTugas: _editTugas,
             onSelesaikanTugas: _selesaikanPekerjaan,
+            notifikasiList: _notifikasiList,
+            onMarkNotifRead: _onMarkNotifRead,
+            onClearNotif: _onClearNotif,
           )
         : BerandaPage(
             userData: widget.userData,
             tugasList: _tugasList,
             saldo: _saldo,
             onAmbilPekerjaan: _ambilPekerjaan,
+            notifikasiList: _notifikasiList,
+            onMarkNotifRead: _onMarkNotifRead,
+            onClearNotif: _onClearNotif,
           ),
     AktifitasPage(
       userData: widget.userData,
       aktivitasList: _aktivitasList,
       saldo: _saldo,
-      onSelesaikan: _selesaikanPekerjaan,
+      onSelesaikan: (idx, {String? proofPhotoPath}) =>
+          _selesaikanPekerjaan(idx, proofPhotoPath: proofPhotoPath),
     ),
     ChatListPage(userData: widget.userData),
     ProfilPage(
@@ -299,6 +508,9 @@ class _MainNavigatorState extends State<MainNavigator> {
 
   void _onItemTapped(int index) {
     setState(() => _selectedIndex = index);
+    if (index == 0) {
+      _loadPersistedTasks();
+    }
   }
 
   @override

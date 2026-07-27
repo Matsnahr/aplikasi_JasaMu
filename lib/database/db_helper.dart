@@ -230,7 +230,7 @@ class DbHelper {
     String path = join(await getDatabasesPath(), 'jasamu.db');
     return await openDatabase(
       path,
-      version: 4,
+      version: 6,
       onCreate: _onCreate,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -251,13 +251,15 @@ class DbHelper {
               tanggal TEXT,
               jam TEXT,
               workerName TEXT,
-              workerPhone TEXT
+              workerPhone TEXT,
+              fotoPath TEXT,
+              metodePembayaran TEXT
             )
           ''');
         }
         if (oldVersion < 3) {
           try {
-            await db.execute('ALTER TABLE users ADD COLUMN saldo INTEGER DEFAULT 300000');
+            await db.execute('ALTER TABLE users ADD COLUMN saldo INTEGER DEFAULT 0');
           } catch (_) {}
         }
         if (oldVersion < 4) {
@@ -277,6 +279,19 @@ class DbHelper {
             )
           ''');
         }
+        if (oldVersion < 5) {
+          try {
+            await db.execute('ALTER TABLE tasks ADD COLUMN fotoPath TEXT');
+          } catch (_) {}
+          try {
+            await db.execute('ALTER TABLE tasks ADD COLUMN metodePembayaran TEXT');
+          } catch (_) {}
+        }
+        if (oldVersion < 6) {
+          try {
+            await db.execute('ALTER TABLE tasks ADD COLUMN proofPhotoPath TEXT');
+          } catch (_) {}
+        }
       },
     );
   }
@@ -292,7 +307,7 @@ class DbHelper {
         gender TEXT,
         role TEXT,
         address TEXT,
-        saldo INTEGER DEFAULT 300000
+        saldo INTEGER DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -312,7 +327,10 @@ class DbHelper {
         tanggal TEXT,
         jam TEXT,
         workerName TEXT,
-        workerPhone TEXT
+        workerPhone TEXT,
+        fotoPath TEXT,
+        metodePembayaran TEXT,
+        proofPhotoPath TEXT
       )
     ''');
     await db.execute('''
@@ -366,12 +384,12 @@ class DbHelper {
       final newUser = Map<String, dynamic>.from(user);
       newUser['id'] = _nextWebId();
       if (!newUser.containsKey('saldo')) {
-        newUser['saldo'] = 300000;
+        newUser['saldo'] = 0;
       }
       _webUsers.add(newUser);
       await _saveWebUsers();
       return newUser['id'];
-    } else {
+      } else {
       Database db = await database;
       final existingPhone = await db.query(
         'users',
@@ -383,7 +401,7 @@ class DbHelper {
       }
       final userMap = Map<String, dynamic>.from(user);
       if (!userMap.containsKey('saldo')) {
-        userMap['saldo'] = 300000;
+        userMap['saldo'] = 0;
       }
       return await db.insert('users', userMap);
     }
@@ -556,11 +574,11 @@ class DbHelper {
   // ==================== SALDO API ====================
 
   Future<int> getUserSaldo(String? phone) async {
-    if (phone == null || phone.isEmpty) return 300000;
+    if (phone == null || phone.isEmpty) return 0;
     final String normPhone = normalizePhone(phone);
     if (kIsWeb) {
       await _initWebStorage();
-      return _webSaldos[normPhone] ?? _webSaldos[phone] ?? 300000;
+      return _webSaldos[normPhone] ?? _webSaldos[phone] ?? 0;
     } else {
       Database db = await database;
       List<Map<String, dynamic>> results = await db.query(
@@ -572,7 +590,7 @@ class DbHelper {
       if (results.isNotEmpty && results.first['saldo'] != null) {
         return (results.first['saldo'] as num).toInt();
       }
-      return 300000;
+      return 0;
     }
   }
 
@@ -597,6 +615,38 @@ class DbHelper {
 
   // ==================== TASK API (PERSISTENT) ====================
 
+  Map<String, dynamic> _sanitizeTaskMap(Map<String, dynamic> task) {
+    const validColumns = {
+      'id',
+      'title',
+      'kategori',
+      'time',
+      'client',
+      'employerPhone',
+      'price',
+      'status',
+      'isWaiting',
+      'detail',
+      'lokasiAwal',
+      'lokasiTujuan',
+      'tanggal',
+      'jam',
+      'workerName',
+      'workerPhone',
+      'fotoPath',
+      'metodePembayaran',
+      'proofPhotoPath',
+    };
+    final Map<String, dynamic> dbMap = {};
+    task.forEach((key, value) {
+      if (validColumns.contains(key)) {
+        dbMap[key] = value;
+      }
+    });
+    dbMap['isWaiting'] = (task['isWaiting'] == true || task['isWaiting'] == 1) ? 1 : 0;
+    return dbMap;
+  }
+
   Future<List<Map<String, dynamic>>> getTasks() async {
     if (kIsWeb) {
       await _initWebStorage();
@@ -606,8 +656,7 @@ class DbHelper {
       List<Map<String, dynamic>> results = await db.query('tasks');
       if (results.isEmpty) {
         for (var t in _initialTasks) {
-          final dbMap = Map<String, dynamic>.from(t);
-          dbMap['isWaiting'] = (t['isWaiting'] == true) ? 1 : 0;
+          final dbMap = _sanitizeTaskMap(t);
           await db.insert('tasks', dbMap);
         }
         results = await db.query('tasks');
@@ -629,8 +678,7 @@ class DbHelper {
       Database db = await database;
       await db.delete('tasks');
       for (var t in tasks) {
-        final dbMap = Map<String, dynamic>.from(t);
-        dbMap['isWaiting'] = (t['isWaiting'] == true) ? 1 : 0;
+        final dbMap = _sanitizeTaskMap(t);
         await db.insert('tasks', dbMap);
       }
     }
@@ -643,8 +691,7 @@ class DbHelper {
       await _saveWebTasks();
     } else {
       Database db = await database;
-      final dbMap = Map<String, dynamic>.from(task);
-      dbMap['isWaiting'] = (task['isWaiting'] == true) ? 1 : 0;
+      final dbMap = _sanitizeTaskMap(task);
       await db.insert('tasks', dbMap, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
@@ -700,6 +747,63 @@ class DbHelper {
 
       return (matchDirection1 || matchDirection2) && matchTask;
     }).toList();
+  }
+
+  // ==================== RATING API ====================
+
+  static const String _webRatingsKey = 'jasamu_ratings';
+
+  /// Simpan rating baru untuk pekerja (berdasarkan workerPhone).
+  Future<void> saveRating({
+    required String workerPhone,
+    required int rating,
+    required String taskId,
+    String comment = '',
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String key = '${_webRatingsKey}_$workerPhone';
+    final String? existing = prefs.getString(key);
+
+    List<Map<String, dynamic>> ratings = [];
+    if (existing != null) {
+      final List<dynamic> decoded = json.decode(existing);
+      ratings = decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+
+    // Cegah double rating untuk task yang sama
+    ratings.removeWhere((r) => r['taskId'] == taskId);
+    ratings.add({
+      'taskId': taskId,
+      'rating': rating,
+      'comment': comment,
+      'timestamp': DateTime.now().toIso8601String(),
+    });
+
+    await prefs.setString(key, json.encode(ratings));
+  }
+
+  /// Ambil semua rating untuk pekerja tertentu.
+  Future<List<Map<String, dynamic>>> getRatings(String workerPhone) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String key = '${_webRatingsKey}_$workerPhone';
+    final String? existing = prefs.getString(key);
+    if (existing == null) return [];
+    final List<dynamic> decoded = json.decode(existing);
+    return decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  /// Hitung rata-rata rating. Return null jika belum ada rating.
+  Future<double?> getAverageRating(String workerPhone) async {
+    final ratings = await getRatings(workerPhone);
+    if (ratings.isEmpty) return null;
+    final total = ratings.fold<int>(0, (sum, r) => sum + ((r['rating'] as int?) ?? 0));
+    return total / ratings.length;
+  }
+
+  /// Cek apakah task sudah pernah di-rating
+  Future<bool> hasRated(String workerPhone, String taskId) async {
+    final ratings = await getRatings(workerPhone);
+    return ratings.any((r) => r['taskId'] == taskId);
   }
 
   /// Ambil daftar percakapan aktif untuk pengguna yang sedang login
@@ -760,7 +864,54 @@ class DbHelper {
     resultList.sort((a, b) => (b['createdAt'] ?? '').toString().compareTo((a['createdAt'] ?? '').toString()));
     return resultList;
   }
+
+  // ==================== NOTIFIKASI API ====================
+
+  static const String _webNotifsKey = 'jasamu_notifications';
+
+  Future<List<Map<String, dynamic>>> getNotifications(String userPhone) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String norm = normalizePhone(userPhone);
+    final String key = '${_webNotifsKey}_$norm';
+    final String? str = prefs.getString(key);
+    if (str == null) return [];
+    try {
+      final List<dynamic> decoded = json.decode(str);
+      return decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveNotifications(String userPhone, List<Map<String, dynamic>> notifs) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String norm = normalizePhone(userPhone);
+    final String key = '${_webNotifsKey}_$norm';
+    await prefs.setString(key, json.encode(notifs));
+  }
+
+  Future<void> addNotification({
+    required String targetPhone,
+    required String title,
+    required String body,
+    required String type,
+    String? taskId,
+  }) async {
+    if (targetPhone.isEmpty) return;
+    final notifs = await getNotifications(targetPhone);
+    notifs.insert(0, {
+      'id': 'NOTIF-${DateTime.now().millisecondsSinceEpoch}',
+      'title': title,
+      'body': body,
+      'type': type,
+      'taskId': taskId,
+      'isRead': false,
+      'time': DateTime.now().toIso8601String(),
+    });
+    await saveNotifications(targetPhone, notifs);
+  }
 }
+
 
 /// Helper umum untuk format Rupiah (contoh: 300000 -> "Rp 300.000")
 String formatRupiah(dynamic amount) {
