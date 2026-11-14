@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../database/db_helper.dart';
+import '../../widgets/muhammadiyah_badge.dart';
 import '../main_navigator.dart';
 import 'register_page.dart';
 
@@ -20,7 +21,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _identifierController = TextEditingController(text: widget.initialPhone ?? '');
+    _identifierController = TextEditingController(
+      text: widget.initialPhone ?? '',
+    );
   }
 
   @override
@@ -52,23 +55,29 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => _isLoading = false);
 
       if (user != null) {
+        final userData = Map<String, dynamic>.from(user);
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Selamat datang kembali, ${user['name']}!'),
+            content: Text(
+              'Selamat datang kembali, ${userData['name'] ?? 'Pengguna'}!',
+            ),
             backgroundColor: const Color(0xFF2563EB),
           ),
         );
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (context) => MainNavigator(userData: user),
+            builder: (context) => MainNavigator(userData: userData),
           ),
           (route) => false,
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Nomor HP / Email atau Password salah. Silakan periksa kembali.'),
+            content: Text(
+              'Nomor HP / Email atau Password salah. Silakan periksa kembali.',
+            ),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -171,13 +180,26 @@ class _LoginPageState extends State<LoginPage> {
                       child: TextField(
                         controller: _identifierController,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF0F172A),
+                        ),
                         decoration: const InputDecoration(
                           hintText: 'Contoh: 08123456789 atau nama@email.com',
-                          hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                          prefixIcon: Icon(Icons.person_outline_rounded, color: Color(0xFF2563EB), size: 20),
+                          hintStyle: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 13,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.person_outline_rounded,
+                            color: Color(0xFF2563EB),
+                            size: 20,
+                          ),
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -201,21 +223,38 @@ class _LoginPageState extends State<LoginPage> {
                       child: TextField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
-                        style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF0F172A),
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Masukkan password kamu',
-                          hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                          prefixIcon: const Icon(Icons.lock_outline_rounded, color: Color(0xFF2563EB), size: 20),
+                          hintStyle: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 13,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            color: Color(0xFF2563EB),
+                            size: 20,
+                          ),
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                              _obscurePassword
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_rounded,
                               color: const Color(0xFF64748B),
                               size: 20,
                             ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                           ),
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -238,7 +277,10 @@ class _LoginPageState extends State<LoginPage> {
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
                               )
                             : const Text(
                                 'Masuk Sekarang',
@@ -268,7 +310,9 @@ class _LoginPageState extends State<LoginPage> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const RegisterPage()),
+                        MaterialPageRoute(
+                          builder: (context) => const RegisterPage(),
+                        ),
                       );
                     },
                     child: const Text(
@@ -298,10 +342,14 @@ class _LoginPageState extends State<LoginPage> {
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.flash_on_rounded, size: 18, color: Color(0xFF2563EB)),
+                        Icon(
+                          Icons.flash_on_rounded,
+                          size: 18,
+                          color: Color(0xFF2563EB),
+                        ),
                         SizedBox(width: 6),
                         Text(
-                          'Pilih Akun Demo (Uji Coba Cepat)',
+                          'Akun Demo',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -313,26 +361,38 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 10),
                     _buildDemoTile(
                       name: 'Aarka Jersy',
-                      role: 'Pemberi Kerja',
+                      role: 'User (Member)',
                       phone: '08123456789',
                       pass: '123',
                       color: const Color(0xFFEA580C),
+                      hasKtam: true,
                     ),
                     const SizedBox(height: 6),
                     _buildDemoTile(
                       name: 'Budi Santoso',
-                      role: 'Pekerja',
+                      role: 'Mitra (Non-Member)',
                       phone: '08551234567',
                       pass: '123',
                       color: const Color(0xFF2563EB),
+                      hasKtam: false,
+                    ),
+                    const SizedBox(height: 6),
+                    _buildDemoTile(
+                      name: 'Ahmad Dahlan',
+                      role: 'Mitra (Member)',
+                      phone: '081122334455',
+                      pass: '123',
+                      color: const Color(0xFF047857),
+                      hasKtam: true,
                     ),
                     const SizedBox(height: 6),
                     _buildDemoTile(
                       name: 'Siti Rahma',
-                      role: 'Pengguna',
+                      role: 'User (Non-Member)',
                       phone: '08987654321',
                       pass: '123',
                       color: const Color(0xFF059669),
+                      hasKtam: false,
                     ),
                   ],
                 ),
@@ -351,6 +411,7 @@ class _LoginPageState extends State<LoginPage> {
     required String phone,
     required String pass,
     required Color color,
+    bool hasKtam = false,
   }) {
     return InkWell(
       onTap: () => _fillQuickAccount(phone, pass),
@@ -363,39 +424,60 @@ class _LoginPageState extends State<LoginPage> {
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: color.withValues(alpha: 0.15),
-                  child: Text(
-                    name[0],
-                    style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
+            CircleAvatar(
+              radius: 12,
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Text(
+                name[0],
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$name ($role)',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    Text(
-                      'HP: $phone | Pass: $pass',
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFF94A3B8)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$name ($role)',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (hasKtam) ...[
+                        const SizedBox(width: 6),
+                        const MuhammadiyahBadge(isCompact: true),
+                      ],
+                    ],
+                  ),
+                  Text(
+                    'HP: $phone | Pass: $pass',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 12,
+              color: Color(0xFF94A3B8),
+            ),
           ],
         ),
       ),

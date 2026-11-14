@@ -27,6 +27,11 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
   String? _pickedImagePath;
   String _selectedMetode = 'Tunai';
 
+  // State untuk fitur baru
+  String _kategoriPekerjaan = 'Umum';    // 'Umum' atau 'Persyarikatan'
+  String _tipeRekrutmen = 'Bebas';       // 'Bebas' atau 'Verifikasi'
+  int _kuotaPekerja = 1;                 // Jumlah orang yang dibutuhkan (kuota)
+
   final ImagePicker _picker = ImagePicker();
 
   final List<String> _kategoris = [
@@ -246,11 +251,17 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
     );
   }
 
+  bool _isLokasiTujuanRequired() {
+    return _selectedKategori == 'Bantuan Tenaga & Angkut' ||
+        _selectedKategori == 'Kurir, Titip Beli & Antrean';
+  }
+
   void _onSelanjutnya() {
+    final bool butuhLokasiTujuan = _isLokasiTujuanRequired();
     if (_selectedKategori == null ||
         _namaPekerjaanCtrl.text.isEmpty ||
         _lokasiAwalCtrl.text.isEmpty ||
-        _lokasiTujuanCtrl.text.isEmpty ||
+        (butuhLokasiTujuan && _lokasiTujuanCtrl.text.isEmpty) ||
         _upahCtrl.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -287,13 +298,18 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
       'isWaiting': true,
       'detail': _detailCtrl.text,
       'lokasiAwal': _lokasiAwalCtrl.text,
-      'lokasiTujuan': _lokasiTujuanCtrl.text,
+      'lokasiTujuan': butuhLokasiTujuan ? _lokasiTujuanCtrl.text : '',
       'tanggal': _selectedDate != null
           ? '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}'
           : '-',
       'jam': _selectedTime?.format(context) ?? '-:--',
       'fotoPath': _pickedImagePath ?? '',
       'metodePembayaran': _selectedMetode,
+      'kategoriPekerjaan': _kategoriPekerjaan,
+      'tipeRekrutmen': _tipeRekrutmen,
+      'kuotaPekerja': _kuotaPekerja,
+      'acceptedWorkers': <dynamic>[],
+      'applicants': <dynamic>[],
     };
 
     widget.onTaskAdded?.call(newTugas);
@@ -306,12 +322,15 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
           namaPekerjaan: _namaPekerjaanCtrl.text,
           detail: _detailCtrl.text,
           lokasiAwal: _lokasiAwalCtrl.text,
-          lokasiTujuan: _lokasiTujuanCtrl.text,
+          lokasiTujuan: butuhLokasiTujuan ? _lokasiTujuanCtrl.text : '',
           tanggal: _selectedDate,
           jam: _selectedTime,
           upah: _upahCtrl.text,
           fotoPath: _pickedImagePath,
           metodePembayaran: _selectedMetode,
+          kategoriPekerjaan: _kategoriPekerjaan,
+          tipeRekrutmen: _tipeRekrutmen,
+          kuotaPekerja: _kuotaPekerja,
         ),
       ),
     );
@@ -384,15 +403,17 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
               ),
               const SizedBox(height: 20),
 
-              // Lokasi Tujuan
-              _buildSectionLabel('Lokasi Tujuan'),
-              const SizedBox(height: 8),
-              LocationAutocompleteField(
-                controller: _lokasiTujuanCtrl,
-                hint: 'Cari kecamatan, kota, atau provinsi tujuan...',
-                accentColor: _orange,
-              ),
-              const SizedBox(height: 20),
+              // Lokasi Tujuan (Hanya muncul jika kategori Tenaga Angkut atau Kurir/Titip Beli/Antrean)
+              if (_isLokasiTujuanRequired()) ...[
+                _buildSectionLabel('Lokasi Tujuan'),
+                const SizedBox(height: 8),
+                LocationAutocompleteField(
+                  controller: _lokasiTujuanCtrl,
+                  hint: 'Cari kecamatan, kota, atau provinsi tujuan...',
+                  accentColor: _orange,
+                ),
+                const SizedBox(height: 20),
+              ],
 
               // Tanggal
               _buildSectionLabel('Tanggal'),
@@ -439,6 +460,39 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
               _buildSectionLabel('Metode Pembayaran'),
               const SizedBox(height: 8),
               _buildPaymentMethodPicker(),
+              const SizedBox(height: 28),
+
+              // ===== KATEGORI PEKERJAAN =====
+              _buildSectionLabel('Kategori Pekerjaan'),
+              const SizedBox(height: 4),
+              const Text(
+                'Tentukan siapa yang bisa melihat dan mengambil pekerjaan ini',
+                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 10),
+              _buildKategoriPekerjaanPicker(),
+              const SizedBox(height: 28),
+
+              // ===== TIPE REKRUTMEN =====
+              _buildSectionLabel('Tipe Rekrutmen Pekerja'),
+              const SizedBox(height: 4),
+              const Text(
+                'Pilih cara pekerja bergabung ke pekerjaan Anda',
+                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 10),
+              _buildTipeRekrutmenPicker(),
+              const SizedBox(height: 28),
+
+              // ===== JUMLAH ORANG YANG DIBUTUHKAN =====
+              _buildSectionLabel('Jumlah Orang yang Dibutuhkan'),
+              const SizedBox(height: 4),
+              const Text(
+                'Loker tetap muncul di aplikasi sampai seluruh kuota pekerja terpenuhi',
+                style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 10),
+              _buildKuotaPekerjaPicker(),
               const SizedBox(height: 40),
 
               // Buttons
@@ -528,7 +582,14 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
                 ),
               )
               .toList(),
-          onChanged: (val) => setState(() => _selectedKategori = val),
+          onChanged: (val) {
+            setState(() {
+              _selectedKategori = val;
+              if (!_isLokasiTujuanRequired()) {
+                _lokasiTujuanCtrl.clear();
+              }
+            });
+          },
           borderRadius: BorderRadius.circular(12),
         ),
       ),
@@ -904,6 +965,395 @@ class _FormulirJasaPageState extends State<FormulirJasaPage> {
           ),
         ),
       ],
+    );
+  }
+
+  // ===== Widget Pemilih Kategori Pekerjaan =====
+  Widget _buildKategoriPekerjaanPicker() {
+    return Row(
+      children: [
+        // Umum
+        Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _kategoriPekerjaan = 'Umum'),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: _kategoriPekerjaan == 'Umum'
+                    ? const Color(0xFFEFF6FF)
+                    : Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _kategoriPekerjaan == 'Umum'
+                      ? const Color(0xFF2563EB)
+                      : Colors.grey.shade200,
+                  width: 1.8,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _kategoriPekerjaan == 'Umum'
+                              ? const Color(0xFF2563EB).withValues(alpha: 0.1)
+                              : Colors.grey.shade200,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.public_rounded,
+                          size: 16,
+                          color: _kategoriPekerjaan == 'Umum'
+                              ? const Color(0xFF2563EB)
+                              : Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Umum',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: _kategoriPekerjaan == 'Umum'
+                              ? const Color(0xFF1D4ED8)
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Semua mitra bisa melihat & mengambil',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Persyarikatan
+        Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _kategoriPekerjaan = 'Persyarikatan'),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: _kategoriPekerjaan == 'Persyarikatan'
+                    ? const Color(0xFFECFDF5)
+                    : Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _kategoriPekerjaan == 'Persyarikatan'
+                      ? const Color(0xFF047857)
+                      : Colors.grey.shade200,
+                  width: 1.8,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _kategoriPekerjaan == 'Persyarikatan'
+                              ? const Color(0xFF047857).withValues(alpha: 0.1)
+                              : Colors.grey.shade200,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.wb_sunny_rounded,
+                          size: 16,
+                          color: _kategoriPekerjaan == 'Persyarikatan'
+                              ? const Color(0xFF047857)
+                              : Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Persyarikatan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: _kategoriPekerjaan == 'Persyarikatan'
+                              ? const Color(0xFF047857)
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Instansi Muhammadiyah (Prioritas di posisi teratas)',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ===== Widget Pemilih Tipe Rekrutmen =====
+  Widget _buildTipeRekrutmenPicker() {
+    return Column(
+      children: [
+        // Bebas
+        GestureDetector(
+          onTap: () => setState(() => _tipeRekrutmen = 'Bebas'),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _tipeRekrutmen == 'Bebas'
+                  ? const Color(0xFFEFF6FF)
+                  : Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _tipeRekrutmen == 'Bebas'
+                    ? const Color(0xFF2563EB)
+                    : Colors.grey.shade200,
+                width: 1.8,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _tipeRekrutmen == 'Bebas'
+                        ? const Color(0xFF2563EB).withValues(alpha: 0.12)
+                        : Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.flash_on_rounded,
+                    color: _tipeRekrutmen == 'Bebas'
+                        ? const Color(0xFF2563EB)
+                        : Colors.grey,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bebas',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: _tipeRekrutmen == 'Bebas'
+                              ? const Color(0xFF1D4ED8)
+                              : const Color(0xFF334155),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Semua mitra bisa langsung ambil & mulai pekerjaan',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  _tipeRekrutmen == 'Bebas'
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: _tipeRekrutmen == 'Bebas'
+                      ? const Color(0xFF2563EB)
+                      : Colors.grey.shade400,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Verifikasi
+        GestureDetector(
+          onTap: () => setState(() => _tipeRekrutmen = 'Verifikasi'),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _tipeRekrutmen == 'Verifikasi'
+                  ? const Color(0xFFFFF7ED)
+                  : Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _tipeRekrutmen == 'Verifikasi'
+                    ? _orange
+                    : Colors.grey.shade200,
+                width: 1.8,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _tipeRekrutmen == 'Verifikasi'
+                        ? _orange.withValues(alpha: 0.12)
+                        : Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.how_to_reg_rounded,
+                    color: _tipeRekrutmen == 'Verifikasi' ? _orange : Colors.grey,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Verifikasi',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: _tipeRekrutmen == 'Verifikasi'
+                              ? _orange
+                              : const Color(0xFF334155),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Mitra ajukan diri, Anda pilih berdasarkan rating & pengalaman',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  _tipeRekrutmen == 'Verifikasi'
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: _tipeRekrutmen == 'Verifikasi'
+                      ? _orange
+                      : Colors.grey.shade400,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ===== Widget Pemilih Kuota Pekerja (Jumlah Orang yang Dibutuhkan) =====
+  Widget _buildKuotaPekerjaPicker() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.group_rounded,
+              color: Color(0xFF2563EB),
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Kuota Pekerja',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$_kuotaPekerja orang dibutuhkan',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Stepper Button [-] count [+]
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Row(
+              children: [
+                // Tombol Kurang
+                InkWell(
+                  onTap: _kuotaPekerja > 1
+                      ? () => setState(() => _kuotaPekerja--)
+                      : null,
+                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(11)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Icon(
+                      Icons.remove_rounded,
+                      size: 18,
+                      color: _kuotaPekerja > 1 ? const Color(0xFF1E293B) : Colors.grey.shade300,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  color: const Color(0xFFF8FAFC),
+                  child: Text(
+                    '$_kuotaPekerja',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                // Tombol Tambah
+                InkWell(
+                  onTap: () => setState(() => _kuotaPekerja++),
+                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(11)),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

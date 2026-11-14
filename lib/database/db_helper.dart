@@ -35,6 +35,8 @@ class DbHelper {
       'role': 'Pemberi Kerja',
       'address': 'Mertoyudan, Magelang',
       'saldo': 500000,
+      'ktpPhotoPath': 'demo_ktp',
+      'ktamPhotoPath': 'demo_ktam',
     },
     {
       'id': 2,
@@ -46,6 +48,8 @@ class DbHelper {
       'role': 'Pekerja',
       'address': 'Kalideres, Jakarta Barat',
       'saldo': 350000,
+      'ktpPhotoPath': 'demo_ktp',
+      'ktamPhotoPath': '',
     },
     {
       'id': 3,
@@ -57,6 +61,21 @@ class DbHelper {
       'role': 'Pengguna',
       'address': 'Sleman, Yogyakarta',
       'saldo': 250000,
+      'ktpPhotoPath': 'demo_ktp',
+      'ktamPhotoPath': '',
+    },
+    {
+      'id': 4,
+      'name': 'Ahmad Dahlan',
+      'email': 'dahlan@jasamu.com',
+      'password': '123',
+      'phone': '081122334455',
+      'gender': 'Laki-laki',
+      'role': 'Pekerja',
+      'address': 'Kauman, Yogyakarta',
+      'saldo': 400000,
+      'ktpPhotoPath': 'demo_ktp',
+      'ktamPhotoPath': 'demo_ktam',
     },
   ];
 
@@ -65,7 +84,7 @@ class DbHelper {
     {
       'id': 'TASK-1',
       'title': 'Antar Barang',
-      'kategori': 'Antar Barang',
+      'kategori': 'Kurir, Titip Beli & Antrean',
       'time': '08.00',
       'client': 'Aarka Jersy',
       'employerPhone': '08123456789',
@@ -79,11 +98,17 @@ class DbHelper {
       'jam': '08.00',
       'workerName': null,
       'workerPhone': null,
+      'employerKtam': 'demo_ktam',
+      'kategoriPekerjaan': 'Persyarikatan',
+      'tipeRekrutmen': 'Bebas',
+      'applicants': '[]',
+      'kuotaPekerja': 1,
+      'acceptedWorkers': '[]',
     },
     {
       'id': 'TASK-2',
       'title': 'Bersih Rumah',
-      'kategori': 'Bersih-Bersih Rumah',
+      'kategori': 'Kebersihan & Kerapian',
       'time': '06.37',
       'client': 'Siti Rahma',
       'employerPhone': '08987654321',
@@ -97,6 +122,36 @@ class DbHelper {
       'jam': '06.37',
       'workerName': 'Budi Santoso',
       'workerPhone': '08551234567',
+      'workerKtam': '',
+      'kategoriPekerjaan': 'Umum',
+      'tipeRekrutmen': 'Bebas',
+      'applicants': '[]',
+      'kuotaPekerja': 1,
+      'acceptedWorkers': '[{"name":"Budi Santoso","phone":"08551234567","ktam":""}]',
+    },
+    {
+      'id': 'TASK-3',
+      'title': 'Renovasi Pagar & Taman',
+      'kategori': 'Tukang & Perbaikan Ringan',
+      'time': '09.00',
+      'client': 'Aarka Jersy',
+      'employerPhone': '08123456789',
+      'price': 'Rp 150.000',
+      'status': 'Menunggu pekerja',
+      'isWaiting': true,
+      'detail': 'Perbaikan pagar depan dan perapian taman rumah.',
+      'lokasiAwal': 'Mertoyudan, Magelang',
+      'lokasiTujuan': 'Mertoyudan, Magelang',
+      'tanggal': '09/01/2026',
+      'jam': '09.00',
+      'workerName': null,
+      'workerPhone': null,
+      'employerKtam': 'demo_ktam',
+      'kategoriPekerjaan': 'Umum',
+      'tipeRekrutmen': 'Verifikasi',
+      'applicants': '[{"name":"Budi Santoso","phone":"08551234567","ktam":"","completedJobs":5}]',
+      'kuotaPekerja': 3,
+      'acceptedWorkers': '[]',
     },
   ];
 
@@ -228,77 +283,143 @@ class DbHelper {
 
   Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), 'jasamu.db');
-    return await openDatabase(
-      path,
-      version: 6,
-      onCreate: _onCreate,
-      onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          await db.execute('''
-            CREATE TABLE tasks(
-              id TEXT PRIMARY KEY,
-              title TEXT,
-              kategori TEXT,
-              time TEXT,
-              client TEXT,
-              employerPhone TEXT,
-              price TEXT,
-              status TEXT,
-              isWaiting INTEGER,
-              detail TEXT,
-              lokasiAwal TEXT,
-              lokasiTujuan TEXT,
-              tanggal TEXT,
-              jam TEXT,
-              workerName TEXT,
-              workerPhone TEXT,
-              fotoPath TEXT,
-              metodePembayaran TEXT
-            )
-          ''');
-        }
-        if (oldVersion < 3) {
-          try {
-            await db.execute('ALTER TABLE users ADD COLUMN saldo INTEGER DEFAULT 0');
-          } catch (_) {}
-        }
-        if (oldVersion < 4) {
-          await db.execute('''
-            CREATE TABLE messages(
-              id TEXT PRIMARY KEY,
-              taskId TEXT,
-              taskTitle TEXT,
-              taskPrice TEXT,
-              senderPhone TEXT,
-              senderName TEXT,
-              receiverPhone TEXT,
-              receiverName TEXT,
-              text TEXT,
-              time TEXT,
-              createdAt TEXT
-            )
-          ''');
-        }
-        if (oldVersion < 5) {
-          try {
-            await db.execute('ALTER TABLE tasks ADD COLUMN fotoPath TEXT');
-          } catch (_) {}
-          try {
-            await db.execute('ALTER TABLE tasks ADD COLUMN metodePembayaran TEXT');
-          } catch (_) {}
-        }
-        if (oldVersion < 6) {
-          try {
-            await db.execute('ALTER TABLE tasks ADD COLUMN proofPhotoPath TEXT');
-          } catch (_) {}
-        }
-      },
-    );
+    try {
+      return await openDatabase(
+        path,
+        version: 11,
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+        onDowngrade: onDatabaseDowngradeDelete,
+      );
+    } catch (e) {
+      // Re-create database cleanly if schema mismatch or corruption occurs
+      try {
+        await deleteDatabase(path);
+      } catch (_) {}
+      return await openDatabase(
+        path,
+        version: 11,
+        onCreate: _onCreate,
+        onDowngrade: onDatabaseDowngradeDelete,
+      );
+    }
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS tasks(
+            id TEXT PRIMARY KEY,
+            title TEXT,
+            kategori TEXT,
+            time TEXT,
+            client TEXT,
+            employerPhone TEXT,
+            price TEXT,
+            status TEXT,
+            isWaiting INTEGER,
+            detail TEXT,
+            lokasiAwal TEXT,
+            lokasiTujuan TEXT,
+            tanggal TEXT,
+            jam TEXT,
+            workerName TEXT,
+            workerPhone TEXT,
+            fotoPath TEXT,
+            metodePembayaran TEXT
+          )
+        ''');
+      } catch (_) {}
+    }
+    if (oldVersion < 3) {
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN saldo INTEGER DEFAULT 0');
+      } catch (_) {}
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS messages(
+            id TEXT PRIMARY KEY,
+            taskId TEXT,
+            taskTitle TEXT,
+            taskPrice TEXT,
+            senderPhone TEXT,
+            senderName TEXT,
+            receiverPhone TEXT,
+            receiverName TEXT,
+            text TEXT,
+            time TEXT,
+            createdAt TEXT
+          )
+        ''');
+      } catch (_) {}
+    }
+    if (oldVersion < 5) {
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN fotoPath TEXT');
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN metodePembayaran TEXT');
+      } catch (_) {}
+    }
+    if (oldVersion < 6) {
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN proofPhotoPath TEXT');
+      } catch (_) {}
+    }
+    if (oldVersion < 7) {
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN ktpPhotoPath TEXT');
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN ktamPhotoPath TEXT');
+      } catch (_) {}
+    }
+    if (oldVersion < 8) {
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN employerKtam TEXT');
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN workerKtam TEXT');
+      } catch (_) {}
+    }
+    if (oldVersion < 9) {
+      try {
+        await db.execute("ALTER TABLE tasks ADD COLUMN kategoriPekerjaan TEXT DEFAULT 'Umum'");
+      } catch (_) {}
+      try {
+        await db.execute("ALTER TABLE tasks ADD COLUMN tipeRekrutmen TEXT DEFAULT 'Bebas'");
+      } catch (_) {}
+      try {
+        await db.execute("ALTER TABLE tasks ADD COLUMN applicants TEXT DEFAULT '[]'");
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN selectedWorkerId TEXT');
+      } catch (_) {}
+    }
+    if (oldVersion < 10) {
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN kuotaPekerja INTEGER DEFAULT 1');
+      } catch (_) {}
+      try {
+        await db.execute("ALTER TABLE tasks ADD COLUMN acceptedWorkers TEXT DEFAULT '[]'");
+      } catch (_) {}
+    }
+    if (oldVersion < 11) {
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN rating INTEGER');
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN ratingComment TEXT');
+      } catch (_) {}
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE users(
+      CREATE TABLE IF NOT EXISTS users(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT,
         email TEXT,
@@ -307,11 +428,13 @@ class DbHelper {
         gender TEXT,
         role TEXT,
         address TEXT,
-        saldo INTEGER DEFAULT 0
+        saldo INTEGER DEFAULT 0,
+        ktpPhotoPath TEXT,
+        ktamPhotoPath TEXT
       )
     ''');
     await db.execute('''
-      CREATE TABLE tasks(
+      CREATE TABLE IF NOT EXISTS tasks(
         id TEXT PRIMARY KEY,
         title TEXT,
         kategori TEXT,
@@ -330,11 +453,21 @@ class DbHelper {
         workerPhone TEXT,
         fotoPath TEXT,
         metodePembayaran TEXT,
-        proofPhotoPath TEXT
+        proofPhotoPath TEXT,
+        employerKtam TEXT,
+        workerKtam TEXT,
+        kategoriPekerjaan TEXT DEFAULT 'Umum',
+        tipeRekrutmen TEXT DEFAULT 'Bebas',
+        applicants TEXT DEFAULT '[]',
+        selectedWorkerId TEXT,
+        kuotaPekerja INTEGER DEFAULT 1,
+        acceptedWorkers TEXT DEFAULT '[]',
+        rating INTEGER,
+        ratingComment TEXT
       )
     ''');
     await db.execute('''
-      CREATE TABLE messages(
+      CREATE TABLE IF NOT EXISTS messages(
         id TEXT PRIMARY KEY,
         taskId TEXT,
         taskTitle TEXT,
@@ -350,6 +483,10 @@ class DbHelper {
     ''');
     for (var u in _initialUsers) {
       await db.insert('users', u);
+    }
+    for (var t in _initialTasks) {
+      final dbMap = _sanitizeTaskMap(t);
+      await db.insert('tasks', dbMap);
     }
     for (var m in _initialMessages) {
       await db.insert('messages', m);
@@ -448,13 +585,28 @@ class DbHelper {
         for (var u in allUsers) {
           if (normalizePhone(u['phone'] ?? '') == normPhone &&
               (u['password'] ?? '').toString().trim() == trimmedPass) {
-            return u;
+            return Map<String, dynamic>.from(u);
           }
         }
       }
 
+      if (results.isEmpty && (normPhone == '81122334455' || trimmedId.toLowerCase() == 'dahlan@jasamu.com')) {
+        final dahlan = _initialUsers.firstWhere((u) => u['phone'] == '081122334455');
+        await db.insert('users', dahlan);
+        results = await db.query('users', where: 'phone = ?', whereArgs: [dahlan['phone']]);
+      }
+
       if (results.isNotEmpty) {
-        return results.first;
+        final u = Map<String, dynamic>.from(results.first);
+        final uNorm = normalizePhone(u['phone'] ?? '');
+        // Pastikan akun non-member tidak menyimpan ktamPhotoPath
+        if (uNorm == '8551234567' || uNorm == '8987654321') {
+          if ((u['ktamPhotoPath'] ?? '').toString().isNotEmpty) {
+            u['ktamPhotoPath'] = '';
+            await db.update('users', {'ktamPhotoPath': ''}, where: 'id = ?', whereArgs: [u['id']]);
+          }
+        }
+        return u;
       }
       return null;
     }
@@ -471,7 +623,7 @@ class DbHelper {
         if (_webSaldos.containsKey(user['phone'])) {
           user['saldo'] = _webSaldos[user['phone']];
         }
-        return user;
+        return Map<String, dynamic>.from(user);
       } catch (e) {
         return null;
       }
@@ -483,8 +635,23 @@ class DbHelper {
         whereArgs: [phone],
       );
 
+      if (results.isEmpty && normPhone == '81122334455') {
+        final dahlan = _initialUsers.firstWhere((u) => u['phone'] == '081122334455');
+        await db.insert('users', dahlan);
+        results = await db.query('users', where: 'phone = ?', whereArgs: [dahlan['phone']]);
+      }
+
       if (results.isNotEmpty) {
-        return results.first;
+        final u = Map<String, dynamic>.from(results.first);
+        final uNorm = normalizePhone(u['phone'] ?? '');
+        // Pastikan akun non-member tidak menyimpan ktamPhotoPath
+        if (uNorm == '8551234567' || uNorm == '8987654321') {
+          if ((u['ktamPhotoPath'] ?? '').toString().isNotEmpty) {
+            u['ktamPhotoPath'] = '';
+            await db.update('users', {'ktamPhotoPath': ''}, where: 'id = ?', whereArgs: [u['id']]);
+          }
+        }
+        return u;
       }
       return null;
     }
@@ -520,6 +687,8 @@ class DbHelper {
         }
         if (updatedData.containsKey('address')) _webUsers[index]['address'] = updatedData['address'];
         if (updatedData.containsKey('fotoProfile')) _webUsers[index]['fotoProfile'] = updatedData['fotoProfile'];
+        if (updatedData.containsKey('ktpPhotoPath')) _webUsers[index]['ktpPhotoPath'] = updatedData['ktpPhotoPath'];
+        if (updatedData.containsKey('ktamPhotoPath')) _webUsers[index]['ktamPhotoPath'] = updatedData['ktamPhotoPath'];
 
         await _saveWebUsers();
 
@@ -551,6 +720,12 @@ class DbHelper {
       if (updatedData.containsKey('fotoProfile')) {
         toUpdate['fotoProfile'] = updatedData['fotoProfile'];
       }
+      if (updatedData.containsKey('ktpPhotoPath')) {
+        toUpdate['ktpPhotoPath'] = updatedData['ktpPhotoPath'];
+      }
+      if (updatedData.containsKey('ktamPhotoPath')) {
+        toUpdate['ktamPhotoPath'] = updatedData['ktamPhotoPath'];
+      }
 
       await db.update(
         'users',
@@ -564,8 +739,18 @@ class DbHelper {
         where: 'phone = ?',
         whereArgs: [newPhone],
       );
+
       if (results.isNotEmpty) {
-        return Map<String, dynamic>.from(results.first);
+        final u = Map<String, dynamic>.from(results.first);
+        final uNorm = normalizePhone(u['phone'] ?? '');
+        // Pastikan akun non-member tidak menyimpan ktamPhotoPath
+        if (uNorm == '8551234567' || uNorm == '8987654321') {
+          if ((u['ktamPhotoPath'] ?? '').toString().isNotEmpty) {
+            u['ktamPhotoPath'] = '';
+            await db.update('users', {'ktamPhotoPath': ''}, where: 'id = ?', whereArgs: [u['id']]);
+          }
+        }
+        return u;
       }
       return updatedData;
     }
@@ -636,6 +821,16 @@ class DbHelper {
       'fotoPath',
       'metodePembayaran',
       'proofPhotoPath',
+      'employerKtam',
+      'workerKtam',
+      'kategoriPekerjaan',
+      'tipeRekrutmen',
+      'applicants',
+      'selectedWorkerId',
+      'kuotaPekerja',
+      'acceptedWorkers',
+      'rating',
+      'ratingComment',
     };
     final Map<String, dynamic> dbMap = {};
     task.forEach((key, value) {
@@ -644,13 +839,72 @@ class DbHelper {
       }
     });
     dbMap['isWaiting'] = (task['isWaiting'] == true || task['isWaiting'] == 1) ? 1 : 0;
+    dbMap['kuotaPekerja'] = (task['kuotaPekerja'] as num?)?.toInt() ?? 1;
+    if (dbMap['kuotaPekerja'] < 1) {
+      dbMap['kuotaPekerja'] = 1;
+    }
+    if (task['acceptedWorkers'] is List) {
+      dbMap['acceptedWorkers'] = json.encode(task['acceptedWorkers']);
+    } else if (task['acceptedWorkers'] == null) {
+      dbMap['acceptedWorkers'] = '[]';
+    }
+    if (task['applicants'] is List) {
+      dbMap['applicants'] = json.encode(task['applicants']);
+    } else if (task['applicants'] == null) {
+      dbMap['applicants'] = '[]';
+    }
     return dbMap;
   }
 
+  bool isPhoneMuhammadiyahSync(String phone) {
+    if (phone.isEmpty) return false;
+    final norm = normalizePhone(phone);
+    if (norm == '8551234567' || norm == '8987654321') return false;
+    for (var u in _webUsers) {
+      if (normalizePhone(u['phone'] ?? '') == norm) {
+        final ktam = u['ktamPhotoPath']?.toString() ?? '';
+        return ktam.trim().isNotEmpty;
+      }
+    }
+    for (var u in _initialUsers) {
+      if (normalizePhone(u['phone'] ?? '') == norm) {
+        final ktam = u['ktamPhotoPath']?.toString() ?? '';
+        return ktam.trim().isNotEmpty;
+      }
+    }
+    return false;
+  }
+
+  bool isUserMuhammadiyahByNameOrPhone({String? name, String? phone}) {
+    if (phone != null && phone.isNotEmpty) {
+      final norm = normalizePhone(phone);
+      if (norm == '8551234567' || norm == '8987654321') return false;
+      if (isPhoneMuhammadiyahSync(phone)) return true;
+    }
+    if (name != null && name.trim().isNotEmpty) {
+      final trimName = name.trim().toLowerCase();
+      if (trimName == 'budi santoso' || trimName == 'siti rahma') return false;
+      for (var u in _webUsers) {
+        if ((u['name'] ?? '').toString().trim().toLowerCase() == trimName) {
+          final ktam = u['ktamPhotoPath']?.toString() ?? '';
+          if (ktam.isNotEmpty) return true;
+        }
+      }
+      for (var u in _initialUsers) {
+        if ((u['name'] ?? '').toString().trim().toLowerCase() == trimName) {
+          final ktam = u['ktamPhotoPath']?.toString() ?? '';
+          if (ktam.isNotEmpty) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   Future<List<Map<String, dynamic>>> getTasks() async {
+    List<Map<String, dynamic>> rawTasks;
     if (kIsWeb) {
       await _initWebStorage();
-      return List<Map<String, dynamic>>.from(_webTasks);
+      rawTasks = List<Map<String, dynamic>>.from(_webTasks);
     } else {
       Database db = await database;
       List<Map<String, dynamic>> results = await db.query('tasks');
@@ -661,12 +915,39 @@ class DbHelper {
         }
         results = await db.query('tasks');
       }
-      return results.map((t) {
+      rawTasks = results.map((t) {
         final map = Map<String, dynamic>.from(t);
         map['isWaiting'] = (map['isWaiting'] == 1 || map['isWaiting'] == true);
         return map;
       }).toList();
     }
+
+    // Pastikan status Muhammadiyah tersinkronisasi
+    for (var t in rawTasks) {
+      if (t['employerKtam'] == null || t['employerKtam'].toString().isEmpty) {
+        if (isUserMuhammadiyahByNameOrPhone(name: t['client'], phone: t['employerPhone'])) {
+          t['employerKtam'] = 'verified';
+        }
+      }
+      if (t['workerKtam'] == null || t['workerKtam'].toString().isEmpty) {
+        if (isUserMuhammadiyahByNameOrPhone(name: t['workerName'], phone: t['workerPhone'])) {
+          t['workerKtam'] = 'verified';
+        }
+      }
+
+      // Pastikan kuota dan acceptedWorkers tersinkronisasi
+      final kuota = (t['kuotaPekerja'] as num?)?.toInt() ?? 1;
+      t['kuotaPekerja'] = kuota < 1 ? 1 : kuota;
+      final accepted = parseAcceptedWorkers(
+        t['acceptedWorkers'],
+        fallbackWorkerName: t['workerName'],
+        fallbackWorkerPhone: t['workerPhone'],
+        fallbackWorkerKtam: t['workerKtam'],
+      );
+      t['acceptedWorkers'] = accepted;
+    }
+
+    return rawTasks;
   }
 
   Future<void> saveTasks(List<Map<String, dynamic>> tasks) async {
@@ -694,6 +975,329 @@ class DbHelper {
       final dbMap = _sanitizeTaskMap(task);
       await db.insert('tasks', dbMap, conflictAlgorithm: ConflictAlgorithm.replace);
     }
+  }
+
+  // ==================== APPLICANTS API (Sistem Verifikasi & Kuota) ====================
+
+  /// Helper untuk membaca daftar pekerja yang telah diterima
+  static List<Map<String, dynamic>> parseAcceptedWorkers(
+    dynamic raw, {
+    String? fallbackWorkerName,
+    String? fallbackWorkerPhone,
+    String? fallbackWorkerKtam,
+  }) {
+    List<Map<String, dynamic>> list = [];
+    if (raw is String && raw.isNotEmpty && raw != '[]') {
+      try {
+        final decoded = json.decode(raw);
+        if (decoded is List) {
+          list = decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        }
+      } catch (_) {}
+    } else if (raw is List) {
+      list = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+    if (list.isEmpty && fallbackWorkerName != null && fallbackWorkerName.trim().isNotEmpty) {
+      list.add({
+        'name': fallbackWorkerName.trim(),
+        'phone': fallbackWorkerPhone ?? '',
+        'ktam': fallbackWorkerKtam ?? '',
+        'acceptedAt': DateTime.now().toIso8601String(),
+      });
+    }
+    return list;
+  }
+
+  /// Pekerja mengajukan diri untuk tugas bertipe Verifikasi
+  Future<void> addApplicant(String taskId, Map<String, dynamic> applicantData) async {
+    if (kIsWeb) {
+      await _initWebStorage();
+      final idx = _webTasks.indexWhere((t) => t['id'] == taskId);
+      if (idx != -1) {
+        final task = Map<String, dynamic>.from(_webTasks[idx]);
+        List<dynamic> applicants = [];
+        try {
+          final raw = task['applicants'];
+          if (raw is String) {
+            applicants = json.decode(raw) as List<dynamic>;
+          } else if (raw is List) {
+            applicants = List.from(raw);
+          }
+        } catch (_) {}
+        // Hindari duplikat
+        final phone = applicantData['phone']?.toString() ?? '';
+        applicants.removeWhere((a) => (a['phone']?.toString() ?? '') == phone);
+        applicants.add(applicantData);
+        task['applicants'] = json.encode(applicants);
+        _webTasks[idx] = task;
+        await _saveWebTasks();
+      }
+    } else {
+      Database db = await database;
+      final results = await db.query('tasks', where: 'id = ?', whereArgs: [taskId]);
+      if (results.isNotEmpty) {
+        final task = Map<String, dynamic>.from(results.first);
+        List<dynamic> applicants = [];
+        try {
+          applicants = json.decode(task['applicants']?.toString() ?? '[]') as List<dynamic>;
+        } catch (_) {}
+        final phone = applicantData['phone']?.toString() ?? '';
+        applicants.removeWhere((a) => (a['phone']?.toString() ?? '') == phone);
+        applicants.add(applicantData);
+        await db.update(
+          'tasks',
+          {'applicants': json.encode(applicants)},
+          where: 'id = ?',
+          whereArgs: [taskId],
+        );
+      }
+    }
+  }
+
+  /// Pemberi kerja memilih pelamar sebagai pekerja (Mendukung kuota multi-pekerja)
+  Future<Map<String, dynamic>> acceptApplicant(String taskId, String applicantPhone) async {
+    Map<String, dynamic> updatedTask = {};
+    if (kIsWeb) {
+      await _initWebStorage();
+      final idx = _webTasks.indexWhere((t) => t['id'] == taskId);
+      if (idx != -1) {
+        final task = Map<String, dynamic>.from(_webTasks[idx]);
+        List<dynamic> applicants = [];
+        try {
+          final raw = task['applicants'];
+          if (raw is String) {
+            applicants = json.decode(raw) as List<dynamic>;
+          } else if (raw is List) {
+            applicants = List.from(raw);
+          }
+        } catch (_) {}
+        final applicant = applicants.firstWhere(
+          (a) => normalizePhone(a['phone']?.toString() ?? '') == normalizePhone(applicantPhone),
+          orElse: () => null,
+        );
+        if (applicant != null) {
+          final accepted = parseAcceptedWorkers(
+            task['acceptedWorkers'],
+            fallbackWorkerName: task['workerName'],
+            fallbackWorkerPhone: task['workerPhone'],
+            fallbackWorkerKtam: task['workerKtam'],
+          );
+          // Cek apakah sudah ada
+          final exists = accepted.any(
+            (w) => normalizePhone(w['phone'] ?? '') == normalizePhone(applicantPhone),
+          );
+          if (!exists) {
+            accepted.add({
+              'name': applicant['name']?.toString() ?? '',
+              'phone': applicant['phone']?.toString() ?? '',
+              'ktam': applicant['ktam']?.toString() ?? '',
+              'acceptedAt': DateTime.now().toIso8601String(),
+            });
+          }
+          final int kuota = (task['kuotaPekerja'] as num?)?.toInt() ?? 1;
+          final bool isFull = accepted.length >= kuota;
+
+          task['acceptedWorkers'] = json.encode(accepted);
+          task['workerName'] = accepted.map((w) => w['name']).join(', ');
+          task['workerPhone'] = accepted.map((w) => w['phone']).join(', ');
+          task['selectedWorkerId'] = applicantPhone;
+          task['isWaiting'] = !isFull;
+          task['status'] = isFull
+              ? 'Sedang dikerjakan'
+              : 'Menunggu pekerja (${accepted.length}/$kuota)';
+        }
+        _webTasks[idx] = task;
+        await _saveWebTasks();
+        updatedTask = task;
+      }
+    } else {
+      Database db = await database;
+      final results = await db.query('tasks', where: 'id = ?', whereArgs: [taskId]);
+      if (results.isNotEmpty) {
+        final task = Map<String, dynamic>.from(results.first);
+        List<dynamic> applicants = [];
+        try {
+          applicants = json.decode(task['applicants']?.toString() ?? '[]') as List<dynamic>;
+        } catch (_) {}
+        final applicant = applicants.firstWhere(
+          (a) => normalizePhone(a['phone']?.toString() ?? '') == normalizePhone(applicantPhone),
+          orElse: () => null,
+        );
+        if (applicant != null) {
+          final accepted = parseAcceptedWorkers(
+            task['acceptedWorkers'],
+            fallbackWorkerName: task['workerName'],
+            fallbackWorkerPhone: task['workerPhone'],
+            fallbackWorkerKtam: task['workerKtam'],
+          );
+          final exists = accepted.any(
+            (w) => normalizePhone(w['phone'] ?? '') == normalizePhone(applicantPhone),
+          );
+          if (!exists) {
+            accepted.add({
+              'name': applicant['name']?.toString() ?? '',
+              'phone': applicant['phone']?.toString() ?? '',
+              'ktam': applicant['ktam']?.toString() ?? '',
+              'acceptedAt': DateTime.now().toIso8601String(),
+            });
+          }
+          final int kuota = (task['kuotaPekerja'] as num?)?.toInt() ?? 1;
+          final bool isFull = accepted.length >= kuota;
+          final workerNameStr = accepted.map((w) => w['name']).join(', ');
+          final workerPhoneStr = accepted.map((w) => w['phone']).join(', ');
+          final statusStr = isFull
+              ? 'Sedang dikerjakan'
+              : 'Menunggu pekerja (${accepted.length}/$kuota)';
+
+          await db.update(
+            'tasks',
+            {
+              'acceptedWorkers': json.encode(accepted),
+              'workerName': workerNameStr,
+              'workerPhone': workerPhoneStr,
+              'selectedWorkerId': applicantPhone,
+              'status': statusStr,
+              'isWaiting': isFull ? 0 : 1,
+            },
+            where: 'id = ?',
+            whereArgs: [taskId],
+          );
+          task['acceptedWorkers'] = json.encode(accepted);
+          task['workerName'] = workerNameStr;
+          task['workerPhone'] = workerPhoneStr;
+          task['status'] = statusStr;
+          task['isWaiting'] = !isFull;
+          updatedTask = task;
+        }
+      }
+    }
+    return updatedTask;
+  }
+
+  /// Pekerja langsung mengambil tugas (Mode Bebas) dengan dukungan kuota multi-pekerja
+  Future<Map<String, dynamic>> addWorkerDirectly(String taskId, Map<String, dynamic> workerData) async {
+    Map<String, dynamic> updatedTask = {};
+    final String wPhone = workerData['phone']?.toString() ?? '';
+    final String wName = workerData['name']?.toString() ?? 'Pekerja';
+    final String wKtam = workerData['ktam']?.toString() ?? '';
+
+    if (kIsWeb) {
+      await _initWebStorage();
+      final idx = _webTasks.indexWhere((t) => t['id'] == taskId);
+      if (idx != -1) {
+        final task = Map<String, dynamic>.from(_webTasks[idx]);
+        final accepted = parseAcceptedWorkers(
+          task['acceptedWorkers'],
+          fallbackWorkerName: task['workerName'],
+          fallbackWorkerPhone: task['workerPhone'],
+          fallbackWorkerKtam: task['workerKtam'],
+        );
+        final exists = accepted.any(
+          (w) => normalizePhone(w['phone'] ?? '') == normalizePhone(wPhone),
+        );
+        if (!exists) {
+          accepted.add({
+            'name': wName,
+            'phone': wPhone,
+            'ktam': wKtam,
+            'acceptedAt': DateTime.now().toIso8601String(),
+          });
+        }
+        final int kuota = (task['kuotaPekerja'] as num?)?.toInt() ?? 1;
+        final bool isFull = accepted.length >= kuota;
+
+        task['acceptedWorkers'] = json.encode(accepted);
+        task['workerName'] = accepted.map((w) => w['name']).join(', ');
+        task['workerPhone'] = accepted.map((w) => w['phone']).join(', ');
+        task['isWaiting'] = !isFull;
+        task['status'] = isFull
+            ? 'Sedang dikerjakan'
+            : 'Menunggu pekerja (${accepted.length}/$kuota)';
+
+        _webTasks[idx] = task;
+        await _saveWebTasks();
+        updatedTask = task;
+      }
+    } else {
+      Database db = await database;
+      final results = await db.query('tasks', where: 'id = ?', whereArgs: [taskId]);
+      if (results.isNotEmpty) {
+        final task = Map<String, dynamic>.from(results.first);
+        final accepted = parseAcceptedWorkers(
+          task['acceptedWorkers'],
+          fallbackWorkerName: task['workerName'],
+          fallbackWorkerPhone: task['workerPhone'],
+          fallbackWorkerKtam: task['workerKtam'],
+        );
+        final exists = accepted.any(
+          (w) => normalizePhone(w['phone'] ?? '') == normalizePhone(wPhone),
+        );
+        if (!exists) {
+          accepted.add({
+            'name': wName,
+            'phone': wPhone,
+            'ktam': wKtam,
+            'acceptedAt': DateTime.now().toIso8601String(),
+          });
+        }
+        final int kuota = (task['kuotaPekerja'] as num?)?.toInt() ?? 1;
+        final bool isFull = accepted.length >= kuota;
+        final workerNameStr = accepted.map((w) => w['name']).join(', ');
+        final workerPhoneStr = accepted.map((w) => w['phone']).join(', ');
+        final statusStr = isFull
+            ? 'Sedang dikerjakan'
+            : 'Menunggu pekerja (${accepted.length}/$kuota)';
+
+        await db.update(
+          'tasks',
+          {
+            'acceptedWorkers': json.encode(accepted),
+            'workerName': workerNameStr,
+            'workerPhone': workerPhoneStr,
+            'status': statusStr,
+            'isWaiting': isFull ? 0 : 1,
+          },
+          where: 'id = ?',
+          whereArgs: [taskId],
+        );
+        task['acceptedWorkers'] = json.encode(accepted);
+        task['workerName'] = workerNameStr;
+        task['workerPhone'] = workerPhoneStr;
+        task['status'] = statusStr;
+        task['isWaiting'] = !isFull;
+        updatedTask = task;
+      }
+    }
+    return updatedTask;
+  }
+
+  /// Ambil daftar pelamar untuk tugas tertentu
+  Future<List<Map<String, dynamic>>> getApplicantsForTask(String taskId) async {
+    List<dynamic> raw = [];
+    if (kIsWeb) {
+      await _initWebStorage();
+      final task = _webTasks.firstWhere(
+        (t) => t['id'] == taskId,
+        orElse: () => {},
+      );
+      try {
+        final ap = task['applicants'];
+        if (ap is String) {
+          raw = json.decode(ap) as List<dynamic>;
+        } else if (ap is List) {
+          raw = List.from(ap);
+        }
+      } catch (_) {}
+    } else {
+      Database db = await database;
+      final results = await db.query('tasks', where: 'id = ?', whereArgs: [taskId]);
+      if (results.isNotEmpty) {
+        try {
+          raw = json.decode(results.first['applicants']?.toString() ?? '[]') as List<dynamic>;
+        } catch (_) {}
+      }
+    }
+    return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   // ==================== CHAT & MESSAGES API ====================
@@ -749,61 +1353,289 @@ class DbHelper {
     }).toList();
   }
 
+  Map<String, dynamic>? findUserByNameSync(String name) {
+    final trimName = name.trim().toLowerCase();
+    for (var u in _webUsers) {
+      if ((u['name'] ?? '').toString().trim().toLowerCase() == trimName) {
+        return u;
+      }
+    }
+    for (var u in _initialUsers) {
+      if ((u['name'] ?? '').toString().trim().toLowerCase() == trimName) {
+        return u;
+      }
+    }
+    return null;
+  }
+
   // ==================== RATING API ====================
 
   static const String _webRatingsKey = 'jasamu_ratings';
 
-  /// Simpan rating baru untuk pekerja (berdasarkan workerPhone).
+  /// Simpan rating baru untuk pekerja (berdasarkan workerPhone dan/atau workerName).
   Future<void> saveRating({
     required String workerPhone,
     required int rating,
     required String taskId,
     String comment = '',
+    String? workerName,
+    String? taskTitle,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final String key = '${_webRatingsKey}_$workerPhone';
-    final String? existing = prefs.getString(key);
 
-    List<Map<String, dynamic>> ratings = [];
-    if (existing != null) {
-      final List<dynamic> decoded = json.decode(existing);
-      ratings = decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+    // 1. Ekstrak & normalisasi nomor HP
+    final rawPhones = workerPhone
+        .split(',')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final normalizedPhones = rawPhones
+        .map((p) => normalizePhone(p))
+        .where((p) => p.isNotEmpty)
+        .toSet()
+        .toList();
+
+    // Jika workerPhone kosong tapi ada workerName, cari nomor HP dari user database
+    if (normalizedPhones.isEmpty && workerName != null && workerName.trim().isNotEmpty) {
+      final user = findUserByNameSync(workerName);
+      if (user != null) {
+        final up = normalizePhone(user['phone'] ?? '');
+        if (up.isNotEmpty) normalizedPhones.add(up);
+      }
     }
 
-    // Cegah double rating untuk task yang sama
-    ratings.removeWhere((r) => r['taskId'] == taskId);
-    ratings.add({
+    final ratingItem = {
       'taskId': taskId,
       'rating': rating,
       'comment': comment,
+      'workerName': workerName ?? '',
+      'taskTitle': taskTitle ?? '',
       'timestamp': DateTime.now().toIso8601String(),
-    });
+    };
 
-    await prefs.setString(key, json.encode(ratings));
+    // 2. Simpan rating ke SharedPreferences untuk setiap variasi key nomor HP
+    for (var norm in normalizedPhones) {
+      final keyVariants = [
+        '${_webRatingsKey}_$norm',
+        '${_webRatingsKey}_0$norm',
+        '${_webRatingsKey}_+62$norm',
+      ];
+      for (var k in keyVariants) {
+        final existing = prefs.getString(k);
+        List<Map<String, dynamic>> ratings = [];
+        if (existing != null) {
+          try {
+            final List<dynamic> decoded = json.decode(existing);
+            ratings = decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+          } catch (_) {}
+        }
+        ratings.removeWhere((r) => r['taskId'] == taskId);
+        ratings.add(ratingItem);
+        await prefs.setString(k, json.encode(ratings));
+      }
+    }
+
+    // 3. Simpan juga berdasarkan workerName untuk pencarian alternatif
+    if (workerName != null && workerName.trim().isNotEmpty) {
+      final nameKey = '${_webRatingsKey}_name_${workerName.trim().toLowerCase()}';
+      final existing = prefs.getString(nameKey);
+      List<Map<String, dynamic>> ratings = [];
+      if (existing != null) {
+        try {
+          final List<dynamic> decoded = json.decode(existing);
+          ratings = decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+        } catch (_) {}
+      }
+      ratings.removeWhere((r) => r['taskId'] == taskId);
+      ratings.add(ratingItem);
+      await prefs.setString(nameKey, json.encode(ratings));
+    }
+
+    // 4. Update rating langsung pada task di memory & DB agar tersimpan permanen di task
+    if (taskId.isNotEmpty) {
+      if (kIsWeb) {
+        await _initWebStorage();
+        final idx = _webTasks.indexWhere((t) => t['id'] == taskId);
+        if (idx != -1) {
+          _webTasks[idx]['rating'] = rating;
+          _webTasks[idx]['ratingComment'] = comment;
+          await _saveWebTasks();
+        }
+      } else {
+        try {
+          Database db = await database;
+          await db.update(
+            'tasks',
+            {'rating': rating, 'ratingComment': comment},
+            where: 'id = ?',
+            whereArgs: [taskId],
+          );
+        } catch (_) {}
+      }
+    }
   }
 
-  /// Ambil semua rating untuk pekerja tertentu.
-  Future<List<Map<String, dynamic>>> getRatings(String workerPhone) async {
+  /// Ambil semua rating untuk pekerja tertentu (bisa dicocokkan via phone maupun nama).
+  Future<List<Map<String, dynamic>>> getRatings(String workerPhone, {String? workerName}) async {
     final prefs = await SharedPreferences.getInstance();
-    final String key = '${_webRatingsKey}_$workerPhone';
-    final String? existing = prefs.getString(key);
-    if (existing == null) return [];
-    final List<dynamic> decoded = json.decode(existing);
-    return decoded.map((e) => Map<String, dynamic>.from(e)).toList();
+    final norm = normalizePhone(workerPhone);
+    final Set<String> keysToTry = {};
+
+    if (norm.isNotEmpty) {
+      keysToTry.add('${_webRatingsKey}_$norm');
+      keysToTry.add('${_webRatingsKey}_0$norm');
+      keysToTry.add('${_webRatingsKey}_+62$norm');
+      keysToTry.add('${_webRatingsKey}_$workerPhone');
+    }
+
+    if (workerName != null && workerName.trim().isNotEmpty) {
+      keysToTry.add('${_webRatingsKey}_name_${workerName.trim().toLowerCase()}');
+    }
+
+    final Map<String, Map<String, dynamic>> byTaskId = {};
+
+    for (var key in keysToTry) {
+      final existing = prefs.getString(key);
+      if (existing != null) {
+        try {
+          final List<dynamic> decoded = json.decode(existing);
+          for (var item in decoded) {
+            final map = Map<String, dynamic>.from(item);
+            final tid = (map['taskId'] ?? '').toString();
+            if (tid.isNotEmpty) {
+              byTaskId[tid] = map;
+            } else {
+              byTaskId['idx_${byTaskId.length}'] = map;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    // Fallback: periksa juga tugas-tugas selesai di DB jika ada task ber-rating
+    final tasks = await getTasks();
+    for (var t in tasks) {
+      final tid = (t['id'] ?? '').toString();
+      if (tid.isNotEmpty && t['rating'] != null && !byTaskId.containsKey(tid)) {
+        bool matches = false;
+        // Cek acceptedWorkers
+        final accepted = parseAcceptedWorkers(
+          t['acceptedWorkers'],
+          fallbackWorkerName: t['workerName'],
+          fallbackWorkerPhone: t['workerPhone'],
+        );
+        for (var w in accepted) {
+          final wp = normalizePhone(w['phone'] ?? '');
+          final wn = (w['name'] ?? '').toString().trim().toLowerCase();
+          if ((norm.isNotEmpty && wp == norm) ||
+              (workerName != null && workerName.trim().isNotEmpty && wn == workerName.trim().toLowerCase())) {
+            matches = true;
+            break;
+          }
+        }
+        if (!matches && norm.isNotEmpty) {
+          final wPhones = (t['workerPhone'] ?? '').toString().split(',').map((p) => normalizePhone(p)).toList();
+          if (wPhones.contains(norm)) matches = true;
+        }
+        if (!matches && workerName != null && workerName.trim().isNotEmpty) {
+          final wn = (t['workerName'] ?? '').toString().toLowerCase();
+          if (wn.contains(workerName.trim().toLowerCase())) matches = true;
+        }
+
+        if (matches) {
+          byTaskId[tid] = {
+            'taskId': tid,
+            'rating': (t['rating'] as num?)?.toInt() ?? 5,
+            'comment': t['ratingComment']?.toString() ?? '',
+            'workerName': t['workerName']?.toString() ?? '',
+            'taskTitle': t['title']?.toString() ?? '',
+            'timestamp': t['tanggal']?.toString() ?? '',
+          };
+        }
+      }
+    }
+
+    return byTaskId.values.toList();
   }
 
   /// Hitung rata-rata rating. Return null jika belum ada rating.
-  Future<double?> getAverageRating(String workerPhone) async {
-    final ratings = await getRatings(workerPhone);
+  Future<double?> getAverageRating(String workerPhone, {String? workerName}) async {
+    final ratings = await getRatings(workerPhone, workerName: workerName);
     if (ratings.isEmpty) return null;
     final total = ratings.fold<int>(0, (sum, r) => sum + ((r['rating'] as int?) ?? 0));
     return total / ratings.length;
   }
 
   /// Cek apakah task sudah pernah di-rating
-  Future<bool> hasRated(String workerPhone, String taskId) async {
-    final ratings = await getRatings(workerPhone);
+  Future<bool> hasRated(String workerPhone, String taskId, {String? workerName}) async {
+    final ratings = await getRatings(workerPhone, workerName: workerName);
     return ratings.any((r) => r['taskId'] == taskId);
+  }
+
+  /// Hitung total tugas yang sudah diselesaikan oleh pekerja ini
+  Future<int> getCompletedTaskCount(String workerPhone, {String? workerName}) async {
+    final completed = await getCompletedTasksForWorker(workerPhone, workerName: workerName);
+    return completed.length;
+  }
+
+  /// Ambil daftar tugas yang sudah diselesaikan oleh pekerja ini
+  Future<List<Map<String, dynamic>>> getCompletedTasksForWorker(
+    String workerPhone, {
+    String? workerName,
+  }) async {
+    final tasks = await getTasks();
+    final normPhone = normalizePhone(workerPhone);
+    final trimName = (workerName ?? '').trim().toLowerCase();
+
+    final List<Map<String, dynamic>> results = [];
+
+    for (var t in tasks) {
+      final String status = (t['status'] ?? '').toString();
+      if (status == 'Selesai') {
+        bool isMyTask = false;
+
+        // 1. Cek acceptedWorkers
+        final accepted = parseAcceptedWorkers(
+          t['acceptedWorkers'],
+          fallbackWorkerName: t['workerName'],
+          fallbackWorkerPhone: t['workerPhone'],
+          fallbackWorkerKtam: t['workerKtam'],
+        );
+
+        for (var w in accepted) {
+          final wp = normalizePhone(w['phone'] ?? '');
+          final wn = (w['name'] ?? '').toString().trim().toLowerCase();
+          if ((normPhone.isNotEmpty && wp == normPhone) ||
+              (trimName.isNotEmpty && wn == trimName)) {
+            isMyTask = true;
+            break;
+          }
+        }
+
+        // 2. Fallback cek workerPhone string
+        if (!isMyTask && normPhone.isNotEmpty) {
+          final wPhoneStr = (t['workerPhone'] ?? '').toString();
+          final phones = wPhoneStr.split(',').map((p) => normalizePhone(p)).toList();
+          if (phones.contains(normPhone)) {
+            isMyTask = true;
+          }
+        }
+
+        // 3. Fallback cek workerName string
+        if (!isMyTask && trimName.isNotEmpty) {
+          final wNameStr = (t['workerName'] ?? '').toString().toLowerCase();
+          if (wNameStr.contains(trimName)) {
+            isMyTask = true;
+          }
+        }
+
+        if (isMyTask) {
+          results.add(Map<String, dynamic>.from(t));
+        }
+      }
+    }
+
+    return results;
   }
 
   /// Ambil daftar percakapan aktif untuk pengguna yang sedang login

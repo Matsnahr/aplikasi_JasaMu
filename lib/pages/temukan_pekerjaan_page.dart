@@ -5,11 +5,13 @@ import '../widgets/job_card.dart';
 class TemukanPekerjaanPage extends StatelessWidget {
   final List<Map<String, dynamic>> tugasList;
   final Function(Map<String, dynamic>) onAmbilPekerjaan;
+  final Map<String, dynamic>? currentUserData;
 
   const TemukanPekerjaanPage({
     super.key,
     required this.tugasList,
     required this.onAmbilPekerjaan,
+    this.currentUserData,
   });
 
   @override
@@ -71,13 +73,35 @@ class TemukanPekerjaanPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          if (tugasList.where((t) => t['isWaiting'] == true).isEmpty)
-            const Center(child: Text('Belum ada pekerjaan tersedia', style: TextStyle(color: Colors.grey))),
-          ...tugasList.where((t) => t['isWaiting'] == true).map((tugas) {
-            return buildJobCard(
-              context,
-              tugas,
-              () => onAmbilPekerjaan(tugas),
+          Builder(builder: (context) {
+            final availableTasks = tugasList.where((t) => t['isWaiting'] == true).toList();
+            // Prioritas: Pekerjaan Persyarikatan (Instansi Muhammadiyah) selalu di paling atas
+            availableTasks.sort((a, b) {
+              final aIsPersyarikatan = (a['kategoriPekerjaan'] ?? '') == 'Persyarikatan';
+              final bIsPersyarikatan = (b['kategoriPekerjaan'] ?? '') == 'Persyarikatan';
+              if (aIsPersyarikatan && !bIsPersyarikatan) return -1;
+              if (!aIsPersyarikatan && bIsPersyarikatan) return 1;
+              return 0;
+            });
+
+            if (availableTasks.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Text('Belum ada pekerjaan tersedia', style: TextStyle(color: Colors.grey)),
+                ),
+              );
+            }
+
+            return Column(
+              children: availableTasks.map((tugas) {
+                return buildJobCard(
+                  context,
+                  tugas,
+                  () => onAmbilPekerjaan(tugas),
+                  currentUserData: currentUserData,
+                );
+              }).toList(),
             );
           }),
         ],

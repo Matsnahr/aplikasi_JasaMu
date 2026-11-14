@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'chat_detail_page.dart';
+import 'seleksi_pelamar_page.dart';
 import '../widgets/app_image.dart';
 import '../widgets/rating_dialog.dart';
+import '../widgets/muhammadiyah_badge.dart';
+import '../database/db_helper.dart';
 
 class DetailTugasAktifPage extends StatelessWidget {
   final Map<String, dynamic> tugas;
   final int index;
   final Map<String, dynamic>? currentUserData;
-  final Function(int) onDelete;
+  final Function(dynamic) onDelete;
   final Function(int, Map<String, dynamic>) onEdit;
   final VoidCallback? onSelesaikan;
 
@@ -113,49 +116,64 @@ class DetailTugasAktifPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   if (workerName != null && workerName.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 22,
-                          backgroundColor: const Color(0xFFDBEAFE),
-                          child: Text(
-                            workerName[0].toUpperCase(),
-                            style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold, fontSize: 18),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                workerName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
-                              ),
-                              Text(
-                                'Pekerja Aktif • ${tugas['workerPhone'] ?? '08xxx'}',
-                                style: const TextStyle(color: Colors.grey, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: statusStr == 'Selesai' ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            statusStr,
-                            style: TextStyle(
-                              color: statusStr == 'Selesai' ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                    Builder(builder: (context) {
+                      final bool isWorkerMuhammadiyah = (tugas['workerKtam']?.toString().isNotEmpty ?? false) ||
+                          DbHelper().isUserMuhammadiyahByNameOrPhone(name: workerName, phone: tugas['workerPhone']);
+
+                      return Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: const Color(0xFFDBEAFE),
+                            child: Text(
+                              workerName[0].toUpperCase(),
+                              style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold, fontSize: 18),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        workerName,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                                      ),
+                                    ),
+                                    if (isWorkerMuhammadiyah) ...[
+                                      const SizedBox(width: 6),
+                                      const MuhammadiyahBadge(isCompact: true, isMitra: true),
+                                    ],
+                                  ],
+                                ),
+                                Text(
+                                  'Pekerja Aktif • ${tugas['workerPhone'] ?? '08xxx'}',
+                                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: statusStr == 'Selesai' ? const Color(0xFFF0FDF4) : const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              statusStr,
+                              style: TextStyle(
+                                color: statusStr == 'Selesai' ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
@@ -173,7 +191,7 @@ class DetailTugasAktifPage extends StatelessWidget {
                             ),
                           );
                         },
-                        icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
                         label: const Text('Chat Pekerja', style: TextStyle(fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF2563EB),
@@ -185,7 +203,7 @@ class DetailTugasAktifPage extends StatelessWidget {
                   ] else ...[
                     Row(
                       children: const [
-                        Icon(Icons.hourglass_empty, color: _orange, size: 20),
+                        Icon(Icons.schedule_rounded, color: _orange, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -195,6 +213,37 @@ class DetailTugasAktifPage extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (tugas['tipeRekrutmen'] == 'Verifikasi') ...[
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => SeleksiPelamarPage(
+                                  tugas: tugas,
+                                  employerPhone: currentUserData?['phone'] ?? '',
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.people_alt_rounded, size: 18),
+                          label: const Text(
+                            'Seleksi Pelamar Pekerja',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _orange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -211,21 +260,31 @@ class DetailTugasAktifPage extends StatelessWidget {
                 children: [
                   const Text('Lokasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B))),
                   const SizedBox(height: 16),
-                  _buildLokasiRow(
-                    icon: Icons.trip_origin,
-                    color: const Color(0xFF2563EB),
-                    label: 'Lokasi Awal',
-                    value: tugas['lokasiAwal'] ?? tugas['client'] ?? '-',
-                    showLine: true,
-                  ),
-                  const SizedBox(height: 8),
-                  _buildLokasiRow(
-                    icon: Icons.location_on,
-                    color: _orange,
-                    label: 'Lokasi Tujuan',
-                    value: tugas['lokasiTujuan'] ?? '-',
-                    showLine: false,
-                  ),
+                  if ((tugas['lokasiTujuan'] ?? '').toString().isNotEmpty && tugas['lokasiTujuan'] != '-') ...[
+                    _buildLokasiRow(
+                      icon: Icons.trip_origin_rounded,
+                      color: const Color(0xFF2563EB),
+                      label: 'Lokasi Awal',
+                      value: tugas['lokasiAwal'] ?? tugas['client'] ?? '-',
+                      showLine: true,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildLokasiRow(
+                      icon: Icons.location_on_rounded,
+                      color: _orange,
+                      label: 'Lokasi Tujuan',
+                      value: tugas['lokasiTujuan'] ?? '-',
+                      showLine: false,
+                    ),
+                  ] else ...[
+                    _buildLokasiRow(
+                      icon: Icons.location_on_rounded,
+                      color: const Color(0xFF2563EB),
+                      label: 'Lokasi Pekerjaan',
+                      value: tugas['lokasiAwal'] ?? tugas['client'] ?? '-',
+                      showLine: false,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -240,7 +299,7 @@ class DetailTugasAktifPage extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.calendar_today_outlined, color: _orange, size: 20),
+                    child: const Icon(Icons.calendar_today_rounded, color: _orange, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Column(
@@ -256,6 +315,140 @@ class DetailTugasAktifPage extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Card Rincian Pembayaran & Pajak Aplikasi
+            Builder(builder: (context) {
+              final String priceStr = (tugas['price'] ?? '0').toString().replaceAll(RegExp(r'[^0-9]'), '');
+              final int upahVal = int.tryParse(priceStr) ?? 0;
+              final bool isWorkerKtam = (tugas['workerKtam']?.toString().isNotEmpty ?? false) ||
+                  DbHelper().isUserMuhammadiyahByNameOrPhone(
+                    name: tugas['workerName'],
+                    phone: tugas['workerPhone'],
+                  );
+              final double taxRate = tugas['taxRate'] != null
+                  ? (tugas['taxRate'] as num).toDouble()
+                  : (isWorkerKtam ? 0.05 : 0.10);
+              final int taxAmount = tugas['taxAmount'] != null
+                  ? (tugas['taxAmount'] as num).toInt()
+                  : (upahVal * taxRate).round();
+              final int netEarnings = tugas['netEarnings'] != null
+                  ? (tugas['netEarnings'] as num).toInt()
+                  : (upahVal - taxAmount);
+
+              String fmt(int val) {
+                String s = val.toString();
+                String res = '';
+                int c = 0;
+                for (int i = s.length - 1; i >= 0; i--) {
+                  if (c > 0 && c % 3 == 0) res = '.$res';
+                  res = s[i] + res;
+                  c++;
+                }
+                return 'Rp $res';
+              }
+
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: _cardDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Rincian Pembayaran & Pajak',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: Color(0xFF1E293B)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: isWorkerKtam ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isWorkerKtam ? const Color(0xFF6EE7B7) : const Color(0xFFCBD5E1),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            isWorkerKtam ? 'Pajak KTAM 5%' : 'Pajak Umum 10%',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: isWorkerKtam ? const Color(0xFF047857) : const Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Upah Bruto', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                        Text(tugas['price'] ?? 'Rp 0', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF1E293B))),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              const Text('Potongan Pajak Aplikasi ', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                              Text(
+                                isWorkerKtam ? '(5% KTAM)' : '(10% Umum)',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isWorkerKtam ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '- ${fmt(taxAmount)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: isWorkerKtam ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(height: 1, thickness: 0.8, color: Color(0xFFE2E8F0)),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Pendapatan Bersih Mitra',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                        ),
+                        Text(
+                          fmt(netEarnings),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
             const SizedBox(height: 16),
 
             // Detail Order
@@ -333,20 +526,84 @@ class DetailTugasAktifPage extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: 14),
-                    // Tombol Beri Rating
-                    if ((tugas['workerName'] ?? '').toString().isNotEmpty)
+                    // Tampilan / Tombol Beri Rating
+                    if (tugas['rating'] != null)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFFDE68A)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Row(
+                                      children: List.generate(5, (starIdx) {
+                                        final rVal = (tugas['rating'] as num?)?.toInt() ?? 5;
+                                        return Icon(
+                                          starIdx < rVal ? Icons.star_rounded : Icons.star_outline_rounded,
+                                          size: 18,
+                                          color: starIdx < rVal ? Colors.amber : Colors.grey.shade400,
+                                        );
+                                      }),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${tugas['rating']}.0',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFB45309)),
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Text('Rating Diberikan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                ),
+                              ],
+                            ),
+                            if ((tugas['ratingComment'] ?? '').toString().isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                '"${tugas['ratingComment']}"',
+                                style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF451A03)),
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    else if ((tugas['workerName'] ?? '').toString().isNotEmpty)
                       Builder(
                         builder: (ctx) => SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () {
+                              String wName = tugas['workerName']?.toString() ?? '';
+                              String wPhone = tugas['workerPhone']?.toString() ?? '';
+                              if (wPhone.isEmpty) {
+                                final accepted = DbHelper.parseAcceptedWorkers(tugas['acceptedWorkers']);
+                                if (accepted.isNotEmpty) {
+                                  wPhone = accepted.map((w) => w['phone']).where((p) => p != null && p.toString().isNotEmpty).join(', ');
+                                }
+                              }
+                              if (wName.isEmpty) wName = 'Pekerja';
                               RatingDialog.show(
                                 ctx,
                                 taskId: tugas['id']?.toString() ?? '',
                                 taskTitle: tugas['title']?.toString() ?? 'Pekerjaan',
-                                workerName: tugas['workerName']?.toString() ?? '',
-                                workerPhone: tugas['workerPhone']?.toString() ?? '',
-                                onRatingSubmitted: () {},
+                                workerName: wName,
+                                workerPhone: wPhone,
+                                onRatingSubmitted: () {
+                                  tugas['rating'] = 5;
+                                },
                               );
                             },
                             icon: const Icon(Icons.star_rounded, size: 18),
@@ -413,8 +670,8 @@ class DetailTugasAktifPage extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _confirmDelete(context),
-                    icon: const Icon(Icons.delete_outline, size: 18, color: Colors.white),
-                    label: const Text('Hapus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    icon: const Icon(Icons.cancel_outlined, size: 18, color: Colors.white),
+                    label: const Text('Batalkan / Hapus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFDC2626),
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -472,28 +729,67 @@ class DetailTugasAktifPage extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context) {
+    final title = tugas['title'] ?? 'Pekerjaan';
+    final accepted = DbHelper.parseAcceptedWorkers(
+      tugas['acceptedWorkers'],
+      fallbackWorkerName: tugas['workerName'],
+      fallbackWorkerPhone: tugas['workerPhone'],
+    );
+    final hasWorker = accepted.isNotEmpty;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Hapus Tugas', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Text('Yakin ingin menghapus tugas "${tugas['title']}"?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: const [
+            Icon(Icons.cancel_outlined, color: Color(0xFFDC2626), size: 24),
+            SizedBox(width: 8),
+            Text('Batalkan Tugas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Yakin ingin membatalkan & menghapus tugas "$title"?', style: const TextStyle(fontSize: 14, color: Color(0xFF334155))),
+            if (hasWorker) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: const Text(
+                  'Pekerja yang telah diterima akan otomatis menerima notifikasi bahwa pekerjaan dibatalkan.',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF991B1B)),
+                ),
+              ),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+            child: const Text('Batal', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () {
-              onDelete(index);
+              onDelete(tugas['id'] ?? index);
               Navigator.pop(ctx);    // Tutup dialog
               Navigator.pop(context); // Kembali ke beranda
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Tugas berhasil dihapus'), backgroundColor: Color(0xFFDC2626)),
+                const SnackBar(content: Text('Pekerjaan berhasil dibatalkan dan dihapus'), backgroundColor: Color(0xFFDC2626)),
               );
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), elevation: 0),
-            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Batalkan Tugas', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

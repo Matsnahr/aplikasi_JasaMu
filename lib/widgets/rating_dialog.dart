@@ -63,9 +63,10 @@ class _RatingDialogState extends State<RatingDialog> {
     setState(() => _isSubmitting = true);
 
     try {
-      final normPhone = DbHelper.normalizePhone(widget.workerPhone);
       await DbHelper().saveRating(
-        workerPhone: normPhone.isNotEmpty ? normPhone : widget.workerPhone,
+        workerPhone: widget.workerPhone,
+        workerName: widget.workerName,
+        taskTitle: widget.taskTitle,
         rating: _rating,
         taskId: widget.taskId,
         comment: _commentCtrl.text.trim(),

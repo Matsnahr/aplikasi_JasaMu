@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/db_helper.dart';
+import '../widgets/muhammadiyah_badge.dart';
 import 'chat_detail_page.dart';
 
 class ChatListPage extends StatefulWidget {
@@ -126,7 +127,7 @@ class _ChatListPageState extends State<ChatListPage> {
                 decoration: const InputDecoration(
                   hintText: 'Cari nama, pekerjaan, atau pesan...',
                   hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded, color: Color(0xFF2563EB)),
+                  prefixIcon: Icon(Icons.search_rounded, color: Color(0xFF2563EB), size: 20),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
@@ -274,23 +275,45 @@ class _ChatListPageState extends State<ChatListPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: Color(0xFF0F172A),
+                      Builder(builder: (context) {
+                        final bool isContactMuhammadiyah = DbHelper().isUserMuhammadiyahByNameOrPhone(
+                          name: name,
+                          phone: chat['contactPhone'],
+                        );
+
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                  if (isContactMuhammadiyah) ...[
+                                    const SizedBox(width: 6),
+                                    const MuhammadiyahBadge(isCompact: true),
+                                  ],
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            time,
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 8),
+                            Text(
+                              time,
+                              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        );
+                      }),
                       const SizedBox(height: 4),
                       Row(
                         children: [

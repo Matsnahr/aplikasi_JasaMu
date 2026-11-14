@@ -13,6 +13,9 @@ class DetailPostingPage extends StatelessWidget {
 
   final String? fotoPath;
   final String? metodePembayaran;
+  final String kategoriPekerjaan;
+  final String tipeRekrutmen;
+  final int kuotaPekerja;
 
   const DetailPostingPage({
     super.key,
@@ -26,6 +29,9 @@ class DetailPostingPage extends StatelessWidget {
     required this.upah,
     this.fotoPath,
     this.metodePembayaran,
+    this.kategoriPekerjaan = 'Umum',
+    this.tipeRekrutmen = 'Bebas',
+    this.kuotaPekerja = 1,
   });
 
   static const Color _orange = Color(0xFFEA580C);
@@ -107,23 +113,32 @@ class DetailPostingPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
-                  // Lokasi jemput
-                  _buildLokasiRow(
-                    icon: Icons.trip_origin,
-                    color: const Color(0xFF2563EB),
-                    label: 'Lokasi Jemput',
-                    value: lokasiAwal,
-                    showLine: true,
-                  ),
-                  const SizedBox(height: 4),
-                  // Lokasi tujuan
-                  _buildLokasiRow(
-                    icon: Icons.location_on,
-                    color: _orange,
-                    label: 'Lokasi Tujuan',
-                    value: lokasiTujuan,
-                    showLine: false,
-                  ),
+                  // Lokasi
+                  if (lokasiTujuan.isNotEmpty) ...[
+                    _buildLokasiRow(
+                      icon: Icons.trip_origin,
+                      color: const Color(0xFF2563EB),
+                      label: 'Lokasi Jemput',
+                      value: lokasiAwal,
+                      showLine: true,
+                    ),
+                    const SizedBox(height: 4),
+                    _buildLokasiRow(
+                      icon: Icons.location_on,
+                      color: _orange,
+                      label: 'Lokasi Tujuan',
+                      value: lokasiTujuan,
+                      showLine: false,
+                    ),
+                  ] else ...[
+                    _buildLokasiRow(
+                      icon: Icons.location_on_rounded,
+                      color: const Color(0xFF2563EB),
+                      label: 'Lokasi Pekerjaan',
+                      value: lokasiAwal,
+                      showLine: false,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -231,6 +246,150 @@ class DetailPostingPage extends StatelessWidget {
                   Text(
                     'Rp $upah',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _orange),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 40),
+
+            // Card Kategori Pekerjaan & Tipe Rekrutmen
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3))],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Pengaturan Rekrutmen', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B))),
+                  const SizedBox(height: 14),
+                  // Kategori Pekerjaan
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: kategoriPekerjaan == 'Persyarikatan'
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          kategoriPekerjaan == 'Persyarikatan'
+                              ? Icons.wb_sunny_rounded
+                              : Icons.public_rounded,
+                          size: 18,
+                          color: kategoriPekerjaan == 'Persyarikatan'
+                              ? const Color(0xFF047857)
+                              : const Color(0xFF2563EB),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Kategori Pekerjaan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                            Text(
+                              kategoriPekerjaan == 'Persyarikatan'
+                                  ? 'Persyarikatan (Instansi Muhammadiyah)'
+                                  : 'Umum',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: kategoriPekerjaan == 'Persyarikatan'
+                                    ? const Color(0xFF047857)
+                                    : const Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  // Tipe Rekrutmen
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: tipeRekrutmen == 'Verifikasi'
+                              ? const Color(0xFFFFF7ED)
+                              : const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          tipeRekrutmen == 'Verifikasi'
+                              ? Icons.how_to_reg_rounded
+                              : Icons.flash_on_rounded,
+                          size: 18,
+                          color: tipeRekrutmen == 'Verifikasi'
+                              ? const Color(0xFFEA580C)
+                              : const Color(0xFF2563EB),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Tipe Rekrutmen', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                            Text(
+                              tipeRekrutmen,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: tipeRekrutmen == 'Verifikasi'
+                                    ? const Color(0xFFEA580C)
+                                    : const Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  // Jumlah Orang yang Dibutuhkan
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.group_rounded,
+                          size: 18,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Jumlah Dibutuhkan', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                            Text(
+                              '$kuotaPekerja Orang',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

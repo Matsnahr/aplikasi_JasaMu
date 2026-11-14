@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/db_helper.dart';
+import '../widgets/muhammadiyah_badge.dart';
 
 class ChatDetailPage extends StatefulWidget {
   final Map<String, dynamic>? currentUserData;
@@ -126,41 +127,59 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: const Color(0xFF2563EB),
-              child: Text(
-                initial,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+        title: Builder(builder: (context) {
+          final bool isContactMuhammadiyah = DbHelper().isUserMuhammadiyahByNameOrPhone(
+            name: _contactName,
+            phone: _contactPhone,
+          );
+
+          return Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: const Color(0xFF2563EB),
+                child: Text(
+                  initial,
+                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _contactName,
-                    style: const TextStyle(
-                      color: Color(0xFF0F172A),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _contactName,
+                            style: const TextStyle(
+                              color: Color(0xFF0F172A),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isContactMuhammadiyah) ...[
+                          const SizedBox(width: 6),
+                          const MuhammadiyahBadge(isCompact: true),
+                        ],
+                      ],
                     ),
-                  ),
-                  const Text(
-                    'Online • JasaMu Chat',
-                    style: TextStyle(color: Color(0xFF16A34A), fontSize: 11, fontWeight: FontWeight.w500),
-                  ),
-                ],
+                    const Text(
+                      'Online • JasaMu Chat',
+                      style: TextStyle(color: Color(0xFF16A34A), fontSize: 11, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        }),
         actions: [
           IconButton(
-            icon: const Icon(Icons.phone_outlined, color: Color(0xFF2563EB)),
+            icon: const Icon(Icons.call_rounded, color: Color(0xFF2563EB), size: 21),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Menghubungi $_contactName...')),

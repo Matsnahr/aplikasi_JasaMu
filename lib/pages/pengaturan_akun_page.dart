@@ -27,6 +27,8 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
   late TextEditingController _alamatCtrl;
 
   String? _pickedFotoPath;
+  String? _ktpPhotoPath;
+  String? _ktamPhotoPath;
   bool _obscurePassword = true;
   bool _isSaving = false;
 
@@ -42,6 +44,8 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
     _passwordCtrl = TextEditingController(text: widget.userData['password'] ?? '');
     _alamatCtrl = TextEditingController(text: widget.userData['address'] ?? '');
     _pickedFotoPath = widget.userData['fotoProfile'] ?? widget.userData['photo'];
+    _ktpPhotoPath = widget.userData['ktpPhotoPath']?.toString();
+    _ktamPhotoPath = widget.userData['ktamPhotoPath']?.toString();
   }
 
   @override
@@ -173,6 +177,121 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
     );
   }
 
+  Future<void> _pickDocImage(String type, ImageSource source) async {
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+      if (picked != null) {
+        setState(() {
+          if (type == 'ktp') {
+            _ktpPhotoPath = picked.path;
+          } else {
+            _ktamPhotoPath = picked.path;
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal mengambil foto: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showDocSourceSheet(String type) {
+    final String label = type == 'ktp' ? 'Foto KTP' : 'Foto KTAM';
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ubah $label',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              type == 'ktp'
+                  ? 'Pilih sumber foto Kartu Tanda Penduduk'
+                  : 'Pilih sumber foto Kartu Tanda Anggota Muhammadiyah',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _pickDocImage(type, ImageSource.camera);
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(Icons.camera_alt_rounded, size: 36, color: _primary),
+                          SizedBox(height: 8),
+                          Text('Kamera', style: TextStyle(fontWeight: FontWeight.bold, color: _primary)),
+                          Text('Ambil foto langsung', style: TextStyle(fontSize: 11, color: Color(0xFF1D4ED8))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _pickDocImage(type, ImageSource.gallery);
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF86EFAC)),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(Icons.photo_library_rounded, size: 36, color: Color(0xFF16A34A)),
+                          SizedBox(height: 8),
+                          Text('Galeri', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF16A34A))),
+                          Text('Pilih dari galeri', style: TextStyle(fontSize: 11, color: Color(0xFF15803D))),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveChanges() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -207,6 +326,8 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
       updatedData['password'] = password;
       updatedData['address'] = address;
       updatedData['fotoProfile'] = _pickedFotoPath ?? '';
+      updatedData['ktpPhotoPath'] = _ktpPhotoPath ?? '';
+      updatedData['ktamPhotoPath'] = _ktamPhotoPath ?? '';
 
       final result = await DbHelper().updateUserProfile(oldPhone, updatedData);
 
@@ -412,6 +533,75 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
                 ),
               ),
 
+              const SizedBox(height: 20),
+
+              // Dokumen Identitas (KTP & KTAM) Card
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 15,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.badge_rounded, color: _primary, size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          'Dokumen Verifikasi Identitas',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Kelola foto identitas KTP dan KTAM Muhammadiyah akun Anda.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                    const SizedBox(height: 18),
+
+                    _buildDocItem(
+                      title: 'Foto KTP',
+                      subtitle: 'Kartu Tanda Penduduk untuk verifikasi akun.',
+                      badgeText: 'Wajib',
+                      badgeColor: const Color(0xFFDC2626),
+                      badgeBg: const Color(0xFFFEE2E2),
+                      photoPath: _ktpPhotoPath,
+                      onTapUpload: () => _showDocSourceSheet('ktp'),
+                      onTapRemove: () => setState(() => _ktpPhotoPath = null),
+                    ),
+
+                    const SizedBox(height: 16),
+                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    const SizedBox(height: 16),
+
+                    _buildDocItem(
+                      title: 'Foto KTAM',
+                      subtitle: 'Kartu Tanda Anggota Muhammadiyah (opsional).',
+                      badgeText: 'Opsional',
+                      badgeColor: const Color(0xFF059669),
+                      badgeBg: const Color(0xFFECFDF5),
+                      photoPath: _ktamPhotoPath,
+                      onTapUpload: () => _showDocSourceSheet('ktam'),
+                      onTapRemove: () => setState(() => _ktamPhotoPath = null),
+                    ),
+                  ],
+                ),
+              ),
+
               const SizedBox(height: 32),
 
               // Save Button
@@ -485,6 +675,124 @@ class _PengaturanAkunPageState extends State<PengaturanAkunPage> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),
+    );
+  }
+
+  Widget _buildDocItem({
+    required String title,
+    required String subtitle,
+    required String badgeText,
+    required Color badgeColor,
+    required Color badgeBg,
+    required String? photoPath,
+    required VoidCallback onTapUpload,
+    required VoidCallback onTapRemove,
+  }) {
+    final bool hasPhoto = photoPath != null && photoPath.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: badgeColor.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      badgeText,
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: badgeColor),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (hasPhoto)
+              TextButton.icon(
+                onPressed: onTapUpload,
+                icon: const Icon(Icons.refresh_rounded, size: 14, color: _primary),
+                label: const Text('Ganti', style: TextStyle(fontSize: 12, color: _primary, fontWeight: FontWeight.bold)),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+        const SizedBox(height: 10),
+        if (!hasPhoto)
+          InkWell(
+            onTap: onTapUpload,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.add_a_photo_outlined, color: _primary, size: 24),
+                  SizedBox(height: 6),
+                  Text(
+                    'Unggah Foto',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _primary),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AppImage(
+                  path: photoPath,
+                  width: double.infinity,
+                  height: 140,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: onTapRemove,
+                    customBorder: const CircleBorder(),
+                    child: const Padding(
+                      padding: EdgeInsets.all(5),
+                      child: Icon(Icons.close_rounded, color: Colors.white, size: 16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
